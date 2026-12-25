@@ -92,6 +92,15 @@ impl Engine {
         }
     }
 
+    /// Does the slow part of the first dictation before anybody talks: macOS builds a model for
+    /// the graphics card when it first runs, and that can keep the computer too busy to record.
+    /// Called when Talx starts and when there is another model. Elsewhere no graphics card is used.
+    pub fn rehearse(&self, speech: &SpeechSettings) {
+        if cfg!(all(target_os = "macos", target_arch = "aarch64")) && speech.place == Place::Device {
+            self.inner.local.rehearse(&speech.local_model);
+        }
+    }
+
     /// Starts turning a live recording into words. Never blocks and never fails: problems come
     /// out of [`listen::Listener::finish`].
     pub fn listen(

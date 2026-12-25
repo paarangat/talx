@@ -44,6 +44,8 @@ pub struct Recording {
     /// `None` when no path was given or the whole recording could not be saved.
     pub path: Option<PathBuf>,
     pub duration_ms: u32,
+    /// Sound that got lost because the computer was too busy to take it.
+    pub missing_ms: u32,
     pub levels: Vec<u8>,
     pub samples: Arc<Vec<f32>>,
 }
