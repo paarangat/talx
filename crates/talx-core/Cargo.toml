@@ -18,7 +18,7 @@ log.workspace = true
 parking_lot.workspace = true
 uuid.workspace = true
 ts-rs = { version = "12", features = ["serde-compat"] }
-rusqlite = { version = "0.37", features = ["bundled"], optional = true }
+rusqlite = { version = "0.44", features = ["bundled"], optional = true }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 unicode-segmentation = "1.12"
 
