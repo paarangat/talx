@@ -1,4 +1,5 @@
 import { BookOpen, House, type LucideIcon, NotebookPen, Settings, SwatchBook, TextQuote } from "lucide-react";
+import { settingsIndex } from "../pages/settings/searchIndex";
 
 export interface Place {
   to: string;
@@ -23,20 +24,28 @@ export const SETTINGS: Place = {
   also: "preferences options",
 };
 
-/** Only for search. */
-export const DEEPER: Place[] = [
-  { to: "home/year", label: "Your year", icon: House, also: "streak statistics days in a row" },
-  { to: "settings/general", label: "General settings", icon: Settings, also: "launch login updates" },
-  { to: "settings/voice", label: "Voice model", icon: Settings, also: "language download whisper parakeet" },
-  { to: "settings/writing", label: "Writing model", icon: Settings, also: "key groq ollama openai" },
-  { to: "settings/shortcuts", label: "Shortcuts", icon: Settings, also: "keys hotkey hold" },
-  { to: "settings/sound", label: "Sound and microphone", icon: Settings, also: "input silence music" },
-  {
-    to: "settings/appearance",
-    label: "Appearance",
-    icon: Settings,
-    also: "theme dark light font text size motion",
-  },
-  { to: "settings/privacy", label: "Privacy", icon: Settings, also: "delete recordings history export data" },
-  { to: "settings/about", label: "About Talx", icon: Settings, also: "version update" },
-];
+const YEAR: Place = {
+  to: "home/year",
+  label: "Your year",
+  icon: House,
+  also: "streak statistics days in a row",
+};
+
+const SETTINGS_ROWS: Place[] = settingsIndex.map(({ title, to, words }) => ({
+  to,
+  label: title,
+  icon: Settings,
+  also: words,
+}));
+
+/** Places for a search. Those with the word in their name come before those that only mean it. */
+export function findPlaces(words: string): Place[] {
+  const all = [...PLACES, SETTINGS, YEAR, ...SETTINGS_ROWS];
+  const wanted = words.toLowerCase().split(/\s+/);
+  const has = (text: string) => wanted.every((word) => text.toLowerCase().includes(word));
+  const named = all.filter(({ label }) => has(label));
+  const meant = all.filter(
+    (place) => !named.includes(place) && has(`${place.label} ${place.also ?? ""} ${place.to}`),
+  );
+  return [...named, ...meant].slice(0, 8);
+}

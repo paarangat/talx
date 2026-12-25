@@ -4,7 +4,8 @@
 }
 .split {
   display: grid;
-  grid-template-columns: var(--rail) minmax(0, 1fr);
+  /* Large text must not let the list squeeze out what is open beside it. */
+  grid-template-columns: min(var(--rail), 40%) minmax(0, 1fr);
   gap: 40px;
   height: 100%;
 }

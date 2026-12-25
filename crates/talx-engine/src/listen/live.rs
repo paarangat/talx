@@ -62,7 +62,8 @@ async fn stream(
             Feed::Samples(samples) => samples,
             Feed::Finish(reply) => {
                 watched.sound.finish();
-                let _ = reply.send(end_stream(engine, request, live, &watched.sound, &all).await);
+                let spoke = watched.sound.spoken_until() > 0;
+                let _ = reply.send(end_stream(engine, request, live, spoke, &all).await);
                 return;
             }
         };
@@ -81,10 +82,10 @@ async fn end_stream(
     engine: &Engine,
     request: &Request,
     live: Option<Box<dyn LiveCloud>>,
-    sound: &Sound,
+    spoke: bool,
     all: &[Arc<Vec<f32>>],
 ) -> Result<Transcript> {
-    if sound.spoken_until() == 0 {
+    if !spoke {
         return Ok(words::join(Vec::new(), engine_name(engine, request)));
     }
     if let Some(live) = live {
