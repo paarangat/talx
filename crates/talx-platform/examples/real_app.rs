@@ -133,7 +133,9 @@ mod check {
     fn holds(text: &str) -> Outcome {
         same("the clipboard after writing", &clipboard_text().as_deref(), &Some(EARLIER))?;
         press("select-all")?;
-        std::thread::sleep(Duration::from_millis(300));
+        // Editors lay out a long text before they answer, and the Macs of GitHub are slow at it. A
+        // copy that comes after nobody waits for it any more would spoil the next check too.
+        std::thread::sleep(Duration::from_millis(300 + text.len() as u64 / 40));
         let there = selected_text().unwrap_or_default().replace("\r\n", "\n");
         same("the text in the editor", &there.trim_end_matches('\n'), &text)?;
         same("the clipboard after reading", &clipboard_text().as_deref(), &Some(EARLIER))
