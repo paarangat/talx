@@ -1,5 +1,5 @@
 use super::*;
-use crate::{keys::Keys, local, vad::Vad, EngineConfig, Inner, RATE};
+use crate::{keys::Keys, local, vad::Vad, Inner, RATE};
 use parking_lot::Mutex;
 use std::path::Path;
 use talx_core::{Place, Settings};
@@ -8,13 +8,9 @@ use tempfile::TempDir;
 /// An engine whose models answer "<number> samples, ". Speech is anything loud.
 fn engine(models: &[&'static str]) -> (Engine, TempDir) {
     let folder = tempfile::tempdir().unwrap();
-    let path = folder.path().to_path_buf();
-    let config =
-        EngineConfig { data_dir: path.clone(), resource_dir: path.clone(), worker_exe: path.clone() };
     let inner = Inner {
-        config,
-        keys: Keys::new(&path),
-        local: local::tests::fake(&path, models),
+        keys: Keys::new(folder.path()),
+        local: local::tests::fake(folder.path(), models),
         vad: Vad::new(Path::new("/nowhere")),
     };
     (Engine { inner: Arc::new(inner) }, folder)
