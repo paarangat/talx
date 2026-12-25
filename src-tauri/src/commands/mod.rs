@@ -10,6 +10,8 @@ mod system;
 mod talking;
 mod vocabulary;
 
+pub use system::look_at_permissions;
+
 use crate::app::Talx;
 use std::io::ErrorKind;
 use std::path::Path;
