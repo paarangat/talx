@@ -1,7 +1,17 @@
 // Times, dates, sizes and counts, in the way the reader's own system writes them.
 
 const DAY = 86_400_000;
-const locale = navigator.language;
+
+/** The reader's own language. Linux without a language set reports "C", which is not one to `Intl`. */
+export function usable(tag: string): string {
+  try {
+    return Intl.getCanonicalLocales(tag)[0] ?? "en";
+  } catch {
+    return "en";
+  }
+}
+
+export const locale = usable(navigator.language);
 
 const timeOf = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" });
 const dateOf = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" });
