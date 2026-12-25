@@ -30,7 +30,6 @@ const WIDTHS = [
 
 /** Everything has arrived and nothing moves any more. */
 async function settled(page: Page) {
-  await page.locator("h1").first().waitFor();
   await page.evaluate(async () => {
     await document.fonts.ready;
     const ending = document.getAnimations().filter((one) => one.effect?.getTiming().iterations !== Infinity);
@@ -38,10 +37,15 @@ async function settled(page: Page) {
   });
 }
 
-async function expectGood(page: Page) {
-  await settled(page);
-  const { violations } = await new AxeBuilder({ page }).analyze();
+async function expectAccessible(axe: AxeBuilder) {
+  const { violations } = await axe.analyze();
   expect(violations.map(({ id, nodes }) => [id, ...nodes.map(({ html }) => html)])).toEqual([]);
+}
+
+async function expectGood(page: Page) {
+  await page.locator("h1").first().waitFor();
+  await settled(page);
+  await expectAccessible(new AxeBuilder({ page }));
   // Nothing may stick out to the side.
   const over = await page.evaluate(() =>
     [document.documentElement, ...document.querySelectorAll("main, main *")]
@@ -117,3 +121,33 @@ for (const theme of ["light", "dark"]) {
     }
   });
 }
+
+const FACES = [
+  "listening",
+  "listening&mode=handsFree",
+  "paused&mode=note",
+  "hearing",
+  "tidying",
+  "cancelled",
+  "written",
+  "nothingHeard",
+  "copied&problem=pasteBlocked",
+  "copied&problem=secureField",
+  "failed&problem=microphoneDenied",
+  "failed&problem=offline",
+  "failed&problem=keyRejected",
+];
+
+for (const theme of ["light", "dark"])
+  test(`the pill, ${theme}`, async ({ page }) => {
+    test.slow();
+    for (const face of FACES)
+      await test.step(face, async () => {
+        await page.goto(`/pill.html?theme=${theme}&state=${face}`);
+        // The made-up session takes its pose a moment after the page has loaded.
+        await page.locator("main > :not([data-idle])").first().waitFor();
+        await settled(page);
+        // A window this small has no headline.
+        await expectAccessible(new AxeBuilder({ page }).disableRules("page-has-heading-one"));
+      });
+  });
