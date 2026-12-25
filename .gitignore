@@ -29,3 +29,10 @@ src-tauri/gen/
 CLAUDE.md
 SPEC.md
 docs/
+
+# Cargo workspace build output
+/target/
+
+# Test output
+test-results/
+playwright-report/

@@ -1,0 +1,5 @@
+[env]
+# `cargo test -p talx-core export_bindings` writes src/lib/bindings.ts from the Rust types.
+TS_RS_EXPORT_DIR = { value = "src/lib", relative = true }
+# Release builds must run on CPUs other than the one that built them.
+TRANSCRIBE_CMAKE_ARGS = { value = "-DGGML_NATIVE=OFF" }

@@ -1,0 +1,137 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: none;
+  min-height: var(--btn-h, var(--h-ctl));
+  min-width: var(--btn-min, auto);
+  padding: 0 14px;
+  border-radius: var(--r-ctl);
+  font-weight: 500;
+  white-space: nowrap;
+  background: var(--soft);
+  transition:
+    background var(--fast),
+    color var(--fast),
+    transform var(--fast) var(--ease);
+}
+.button:hover {
+  background: var(--well);
+}
+.button:active:not([aria-disabled]) {
+  transform: scale(0.97);
+}
+.button[disabled] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.primary,
+.danger,
+.dye {
+  min-height: var(--btn-h, var(--h-pri));
+  min-width: var(--btn-min, 9rem);
+  padding: 0 18px;
+  background: var(--ink);
+  color: var(--sheet);
+}
+.primary:hover,
+.danger:hover {
+  background: var(--print);
+}
+.dye,
+.dye:hover {
+  background: var(--dye);
+  color: var(--on-dye);
+}
+.quiet {
+  background: none;
+  padding: 0 10px;
+}
+.quiet:hover {
+  background: var(--quiet-hover, var(--soft));
+}
+.quiet[aria-expanded="true"] {
+  background: var(--sheet2);
+}
+
+.spin {
+  animation: spin 900ms linear infinite;
+}
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+.copy {
+  position: relative;
+}
+.copy > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition:
+    opacity var(--fast),
+    transform var(--mid) var(--ease);
+}
+.copy > span + span {
+  position: absolute;
+  opacity: 0;
+  transform: translateY(5px);
+}
+.done > span {
+  opacity: 0;
+  transform: translateY(-5px);
+}
+.done > span + span {
+  opacity: 1;
+  transform: none;
+}
+
+.tool {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--h-ctl);
+  height: var(--h-ctl);
+  border-radius: var(--r-ctl);
+  color: var(--ink2);
+  transition: background var(--fast);
+}
+.tool:hover,
+.tool[aria-pressed="true"],
+.tool[data-state="open"] {
+  background: var(--sheet2);
+  color: var(--ink);
+}
+.tool:active {
+  transform: scale(0.94);
+}
+.tool[disabled] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.tip {
+  z-index: 40;
+  max-width: 300px;
+  padding: 5px 10px 6px;
+  border-radius: var(--r-ctl);
+  background: var(--lift);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--float);
+  font-size: var(--t-small);
+  animation: fade var(--fast);
+}
+
+/* Backgrounds vanish when the system picks the colours, so buttons get an outline there. */
+@media (forced-colors: active) {
+  .button {
+    border: 1px solid ButtonText;
+  }
+  .tool[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+}

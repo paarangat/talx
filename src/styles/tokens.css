@@ -1,111 +1,129 @@
-/* ═══════════════════════════════════════════════════════════
-   Talx design tokens — "Paper Grey"
-
-   Premium analog instrument, not a web app. Neutral monochrome
-   ground with a single orange accent — the only chroma in the UI,
-   so anything copper-colored reads as "active" without a legend.
-   Elevation is a real ladder (page darker than card) built from
-   SOLID greys, never alpha-over-tint.
-   ═══════════════════════════════════════════════════════════ */
-
+/* Every colour, size and duration in Talx. Two materials: the sidebar lies on `ground`,
+   the page on `sheet`. Only things that float use `lift`. Pink is live voice, nothing else. */
 :root {
-  /* ─── Ground: a 3-step neutral elevation ladder ───
-     The page is DEEPER than the surfaces raised off it, so cards
-     catch light instead of sinking into a tinted well. */
-  --paper: #ebebeb;        /* the desk — window backgrounds */
-  --paper-edge: #dcdcdc;   /* rules, dividers, sunken hairlines */
-  --card: #fafafa;         /* raised surfaces — widget, cards, panels */
-  --card-raised: #ffffff;  /* the highest plane — hover, active rows */
-  --well: #e4e4e4;         /* inset — inputs, tracks, pressed states */
+  /* surfaces: talc */
+  --ground: #d8e1de;
+  --sheet: #f1f5f4;
+  --sheet2: #e3ebe9; /* hover and selected on the sheet */
+  --soft: #dce6e3; /* secondary buttons and selects */
+  --well: #cbd7d3; /* those, hovered; hover on the ground */
+  --lift: #fcfdfd; /* fields, menus, dialogs, the pill */
 
-  /* ─── Ink: solid neutral tones, never alpha ─── */
-  --ink: #171717;          /* headings, primary text */
-  --ink-soft: #5c5c5c;     /* body, labels */
-  --ink-faint: #9a9a9a;    /* hints, timestamps, units */
+  /* ink: petrol */
+  --ink: #12262c;
+  --ink2: #3f555a; /* secondary text, 7:1 on the sheet */
+  --print: #1b4854; /* a finished print */
+  --edge: #5f7675; /* control outlines, at least 3:1 */
+  --line: #c2cfcb; /* decoration only */
+  --key: #b3c2be; /* the outline of a keyboard key */
 
-  /* ─── Orange: the ONLY chroma in the system ─── */
-  --copper: #c2570f;       /* text, active states, borders */
-  --copper-bright: #e8801f; /* dots, waveform, small marks that need lift */
-  --copper-wash: #fbeadb;  /* solid tinted fill — not a translucent glaze */
+  --dye: #be0c4c;
+  --on-dye: #ffffff;
 
-  /* ─── Deep orange: recording only ─── */
-  --terra: #d4581a;
-  --terra-wash: #fbe6d9;
+  /* type, in rem so that "Text size" scales everything */
+  --face: "Commissioner Variable", "Segoe UI", system-ui, sans-serif;
+  --t-small: 0.8125rem;
+  --t-base: 0.9375rem;
+  --t-lead: 1.0625rem;
+  --t-read: 1.375rem;
+  --t-title: 1.75rem;
+  --t-big: 2.75rem; /* welcome only */
 
-  /* ─── Success: neutral ink, not green. In a monochrome UI the
-     icon and copy carry the state, not a hue. ─── */
-  --moss: #3d3d3d;
-  --moss-wash: #e6e6e6;
-
-  /* ─── Borders ─── */
-  --hairline: #dedede;     /* the default 1px rule */
-  --hairline-strong: #c4c4c4;
-
-  /* ─── Shadow: layered and neutral. No colored outer glows —
-     a 32px halo in the accent color is the single loudest
-     "generated UI" tell. Depth comes from contact shadow +
-     a top highlight, the way a real object sits on a desk. ─── */
-  --lift-1: 0 1px 2px rgba(0, 0, 0, 0.07);
-  --lift-2: 0 1px 2px rgba(0, 0, 0, 0.06), 0 6px 14px -8px rgba(0, 0, 0, 0.20);
-  --lift-3: 0 2px 4px rgba(0, 0, 0, 0.07), 0 18px 36px -14px rgba(0, 0, 0, 0.28);
-  --bevel: inset 0 1px 0 rgba(255, 255, 255, 0.8);
-
-  /* ─── Typography ─── */
-  --font-ui: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-display: 'Instrument Serif', Georgia, serif;
-  --font-mono: 'Space Mono', ui-monospace, monospace;
-
-  /* A real scale with gaps you can see. The old UI sat entirely
-     between 11px and 14px, which is why nothing had hierarchy. */
-  --fs-micro: 10px;
-  --fs-xs: 11px;
-  --fs-sm: 12px;
-  --fs-base: 13px;
-  --fs-md: 15px;
-  --fs-lg: 19px;
-  --fs-xl: 27px;
-  --fs-display: 44px;
-
-  --track-caps: 0.09em;    /* uppercase micro-labels */
-  --track-tight: -0.01em;  /* large display numerals */
-
-  /* ─── Space ─── */
   --s1: 4px;
   --s2: 8px;
   --s3: 12px;
   --s4: 16px;
-  --s5: 20px;
-  --s6: 28px;
-  --s7: 40px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
 
-  /* ─── Radii ─── */
-  --radius: 14px;
-  --radius-sm: 8px;
-  --radius-xs: 5px;
-  --radius-pill: 50px;
+  --r-ctl: 8px;
+  --r-row: 10px;
+  --r-pop: 14px;
+  --r-full: 99px;
+  --h-ctl: 2rem; /* secondary buttons and selects, 32 px at normal text size */
+  --h-pri: 2.5rem; /* the one primary button, 40 px */
 
-  /* ─── Easing ─── */
-  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --shade: 18 38 44;
+  --float: 0 1px 2px rgb(var(--shade) / 0.12), 0 8px 24px rgb(var(--shade) / 0.16);
+  --modal: 0 2px 6px rgb(var(--shade) / 0.14), 0 24px 64px rgb(var(--shade) / 0.28);
+  --veil: rgb(var(--shade) / 0.34);
 
-  /* ─── Grain — SVG noise for a matte, papery surface ─── */
-  --grain: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --fast: 120ms;
+  --mid: 180ms;
+  --slow: 220ms;
 
-  /* ─── Legacy aliases ───
-     Older rules across dashboard.css / settings.css still read
-     these names. Mapped so nothing renders unstyled mid-refactor. */
-  --bg-idle: var(--card);
-  --bg-active: var(--card);
-  --bg-surface: var(--well);
-  --accent: var(--copper);
-  --accent-glow: rgba(194, 87, 15, 0.18);
-  --accent-soft: var(--copper-wash);
-  --rec-red: var(--terra);
-  --rec-glow: rgba(212, 88, 26, 0.14);
-  --success: var(--moss);
-  --success-glow: rgba(0, 0, 0, 0.10);
-  --text-primary: var(--ink);
-  --text-secondary: var(--ink-soft);
-  --text-tertiary: var(--ink-faint);
-  --border: var(--hairline);
-  --border-hover: var(--hairline-strong);
+  /* the frame every page shares */
+  --side: 13rem;
+  --gutter: 48px;
+  --column: 816px;
+  --rail: 13.5rem;
+  --head-top: 44px;
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --ground: #1c282b;
+  --sheet: #233134;
+  --sheet2: #2e3f42;
+  --soft: #344649;
+  --well: #3f5357;
+  --lift: #33464a;
+
+  --ink: #e7eeec;
+  --ink2: #abbcb9;
+  --print: #c0d5cf;
+  --edge: #839896;
+  --line: #384a4d;
+  --key: #536a6d;
+
+  --dye: #ff7096;
+  --on-dye: #22060f;
+
+  --shade: 4 10 12;
+  --float: 0 1px 2px rgb(var(--shade) / 0.4), 0 8px 24px rgb(var(--shade) / 0.45);
+  --modal: 0 2px 6px rgb(var(--shade) / 0.5), 0 24px 64px rgb(var(--shade) / 0.6);
+
+  color-scheme: dark;
+}
+
+:root[data-font="hyperlegible"] {
+  --face: "Atkinson Hyperlegible Next Variable", "Commissioner Variable", system-ui, sans-serif;
+  letter-spacing: 0.015em;
+  word-spacing: 0.06em;
+}
+
+/* "Increase contrast" in the system settings */
+@media (prefers-contrast: more) {
+  :root {
+    --ink: #000000;
+    --ink2: #1f3338;
+    --edge: #2c4143;
+    --key: #2c4143;
+    --line: #5f7675;
+  }
+  :root[data-theme="dark"] {
+    --ink: #ffffff;
+    --ink2: #dbe6e3;
+    --edge: #c4d4d1;
+    --key: #c4d4d1;
+    --line: #839896;
+  }
+}
+
+@media (max-width: 900px) {
+  :root {
+    --side: 11rem;
+    --gutter: 32px;
+    --rail: 10.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --gutter: 16px;
+    --head-top: 16px;
+  }
 }
