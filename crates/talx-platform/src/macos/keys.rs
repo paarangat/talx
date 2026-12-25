@@ -76,11 +76,7 @@ pub fn press_with_command(key: u16, tap: CGEventTapLocation) -> bool {
 #[must_use]
 pub fn press_return(shift: bool, tap: CGEventTapLocation) -> bool {
     let source = CGEventSource::new(CGEventSourceStateID::CombinedSessionState);
-    let flags = if shift {
-        CGEventFlags::MaskShift
-    } else {
-        CGEventFlags::empty()
-    };
+    let flags = if shift { CGEventFlags::MaskShift } else { CGEventFlags::empty() };
     let down = event(source.as_deref(), RETURN, true, flags);
     let up = event(source.as_deref(), RETURN, false, flags);
     post_both(down, up, tap)
@@ -94,9 +90,7 @@ pub fn type_text(text: &str, tap: CGEventTapLocation) -> bool {
     let make = |down| {
         let event = event(source.as_deref(), 0, down, CGEventFlags::empty())?;
         // SAFETY: pointer and length describe `units`, which macOS copies during the call.
-        unsafe {
-            CGEvent::keyboard_set_unicode_string(Some(&event), units.len() as _, units.as_ptr())
-        };
+        unsafe { CGEvent::keyboard_set_unicode_string(Some(&event), units.len() as _, units.as_ptr()) };
         Some(event)
     };
     post_both(make(true), make(false), tap)
@@ -147,12 +141,8 @@ pub fn wait_for_release() {
 /// What the user did on the real keyboard and mouse. Keys that Talx presses do not count here,
 /// and neither do repeats, because only releases are counted.
 pub fn activity() -> Activity {
-    let count =
-        |kind| CGEventSource::counter_for_event_type(CGEventSourceStateID::HIDSystemState, kind);
-    Activity {
-        keys: count(CGEventType::KeyUp),
-        clicks: count(CGEventType::LeftMouseDown),
-    }
+    let count = |kind| CGEventSource::counter_for_event_type(CGEventSourceStateID::HIDSystemState, kind);
+    Activity { keys: count(CGEventType::KeyUp), clicks: count(CGEventType::LeftMouseDown) }
 }
 
 // ───────────────────────────── Keyboard layout ─────────────────────────────
@@ -189,8 +179,7 @@ fn key_for(letter: u16) -> Option<u16> {
     // SAFETY: as above; `CFRetained` releases it.
     let source = unsafe { CFRetained::from_raw(source) };
     // SAFETY: `source` is alive for the whole function and owns what is returned.
-    let layout =
-        unsafe { TISGetInputSourceProperty(&*source, kTISPropertyUnicodeKeyLayoutData).as_ref()? };
+    let layout = unsafe { TISGetInputSourceProperty(&*source, kTISPropertyUnicodeKeyLayoutData).as_ref()? };
     let layout = layout.byte_ptr();
     if layout.is_null() {
         return None;

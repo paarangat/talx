@@ -94,7 +94,9 @@ fn paste(x: &X, app: Option<&Active>, keyboard: &mut Keyboard, request: &Insert)
         match before {
             Some(before) => owner.restore(x, selection, before),
             // The user wants the text on the clipboard, and not only where that terminal looks.
-            None if selection != x.atoms.CLIPBOARD => { copy(&request.text); },
+            None if selection != x.atoms.CLIPBOARD => {
+                copy(&request.text);
+            }
             None => {}
         }
     }
@@ -106,7 +108,9 @@ fn settle(x: &X, app: Option<&Active>, mut handover: Handover, reports: &Receive
     let started = Instant::now();
     let mut stranger = None;
     loop {
-        if let Some(at) = stranger.filter(|_| !handover.was_collected() && started.elapsed() >= FOR_SOMEBODY_ELSE) {
+        if let Some(at) =
+            stranger.filter(|_| !handover.was_collected() && started.elapsed() >= FOR_SOMEBODY_ELSE)
+        {
             handover.collected(at);
         }
         let Next::Wait(time) = handover.next(Instant::now()) else {

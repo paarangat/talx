@@ -71,27 +71,17 @@ impl Element {
         let attribute = CFString::from_str(attribute);
         // SAFETY: `value` outlives the call, which either fills it with a reference that is ours
         // to release or leaves it alone.
-        let error = unsafe {
-            self.0
-                .copy_attribute_value(&attribute, NonNull::from(&mut value))
-        };
+        let error = unsafe { self.0.copy_attribute_value(&attribute, NonNull::from(&mut value)) };
         // SAFETY: as above.
         unsafe { owned(value) }.filter(|_| error == AXError::Success)
     }
 
     fn text(&self, attribute: &str) -> Option<String> {
-        Some(
-            self.value(attribute)?
-                .downcast::<CFString>()
-                .ok()?
-                .to_string(),
-        )
+        Some(self.value(attribute)?.downcast::<CFString>().ok()?.to_string())
     }
 
     fn element(&self, attribute: &str) -> Option<Element> {
-        Some(Element::new(
-            self.value(attribute)?.downcast::<AXUIElement>().ok()?,
-        ))
+        Some(Element::new(self.value(attribute)?.downcast::<AXUIElement>().ok()?))
     }
 
     /// The web page this element is part of, or is itself.
@@ -119,10 +109,7 @@ impl Element {
         let to = NonNull::from(&mut value);
         // SAFETY: `value` outlives the call, which either fills it with a reference that is ours
         // to release or leaves it alone. The range came from this same element.
-        let error = unsafe {
-            self.0
-                .copy_parameterized_attribute_value(&question, &range, to)
-        };
+        let error = unsafe { self.0.copy_parameterized_attribute_value(&question, &range, to) };
         // SAFETY: as above.
         let text = unsafe { owned(value) }.filter(|_| error == AXError::Success)?;
         Some(text.downcast::<CFString>().ok()?.to_string())

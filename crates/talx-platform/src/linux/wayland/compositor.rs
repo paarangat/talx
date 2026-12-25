@@ -87,6 +87,9 @@ mod tests {
     fn an_empty_hyprland_workspace_has_no_app() {
         assert_eq!(hyprland_window(&json!({}), true), None);
         let client = json!({"class": "firefox", "pid": 12, "title": "private"});
-        assert_eq!(hyprland_window(&client, true), Some(Window { app: "firefox".into(), pid: 12, focused: true }));
+        assert_eq!(
+            hyprland_window(&client, true),
+            Some(Window { app: "firefox".into(), pid: 12, focused: true })
+        );
     }
 }

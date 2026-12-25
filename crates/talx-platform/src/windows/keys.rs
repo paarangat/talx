@@ -3,25 +3,17 @@
 use super::rules::{PasteKeys, Stroke, VK_NOTHING};
 use std::time::{Duration, Instant};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetAsyncKeyState, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY,
-    KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, MAPVK_VK_TO_VSC, MapVirtualKeyW, SendInput, VIRTUAL_KEY,
-    VK_BACK, VK_C, VK_CONTROL, VK_INSERT, VK_LCONTROL, VK_LMENU, VK_LSHIFT, VK_LWIN, VK_RCONTROL,
-    VK_RETURN, VK_RMENU, VK_RSHIFT, VK_RWIN, VK_SHIFT, VK_TAB, VK_V, VK_Z,
+    GetAsyncKeyState, MapVirtualKeyW, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT,
+    KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, MAPVK_VK_TO_VSC, VIRTUAL_KEY, VK_BACK, VK_C,
+    VK_CONTROL, VK_INSERT, VK_LCONTROL, VK_LMENU, VK_LSHIFT, VK_LWIN, VK_RCONTROL, VK_RETURN, VK_RMENU,
+    VK_RSHIFT, VK_RWIN, VK_SHIFT, VK_TAB, VK_V, VK_Z,
 };
 
 /// Stamped on everything we send, so that our own hook does not mistake it for the user.
 pub const OURS: usize = 0x7461_6c78;
 
-const MODIFIERS: [VIRTUAL_KEY; 8] = [
-    VK_LCONTROL,
-    VK_RCONTROL,
-    VK_LSHIFT,
-    VK_RSHIFT,
-    VK_LMENU,
-    VK_RMENU,
-    VK_LWIN,
-    VK_RWIN,
-];
+const MODIFIERS: [VIRTUAL_KEY; 8] =
+    [VK_LCONTROL, VK_RCONTROL, VK_LSHIFT, VK_RSHIFT, VK_LMENU, VK_RMENU, VK_LWIN, VK_RWIN];
 
 /// Slow apps lose characters when thousands arrive at once.
 const TYPE_AT_ONCE: usize = 24;
@@ -86,10 +78,7 @@ pub fn type_strokes(strokes: &[Stroke]) -> bool {
 
 /// A lone tap of Alt or Win opens a menu. One inert key while it is down prevents that.
 pub fn keep_menu_closed() {
-    send(&[
-        key_event(VIRTUAL_KEY(VK_NOTHING), false),
-        key_event(VIRTUAL_KEY(VK_NOTHING), true),
-    ]);
+    send(&[key_event(VIRTUAL_KEY(VK_NOTHING), false), key_event(VIRTUAL_KEY(VK_NOTHING), true)]);
 }
 
 fn with_ctrl(key: VIRTUAL_KEY) -> bool {
@@ -132,10 +121,7 @@ fn is_down(key: VIRTUAL_KEY) -> bool {
 fn releases() -> Vec<INPUT> {
     let held: Vec<VIRTUAL_KEY> = MODIFIERS.into_iter().filter(|k| is_down(*k)).collect();
     let mut inputs = Vec::new();
-    if held
-        .iter()
-        .any(|k| [VK_LMENU, VK_RMENU, VK_LWIN, VK_RWIN].contains(k))
-    {
+    if held.iter().any(|k| [VK_LMENU, VK_RMENU, VK_LWIN, VK_RWIN].contains(k)) {
         let inert = VIRTUAL_KEY(VK_NOTHING);
         inputs.extend([key_event(inert, false), key_event(inert, true)]);
     }
@@ -171,13 +157,7 @@ fn key_event(key: VIRTUAL_KEY, up: bool) -> INPUT {
     // Remote desktops and virtual machines look at the scan code, not at the key.
     // SAFETY: takes numbers.
     let scan = unsafe { MapVirtualKeyW(u32::from(key.0), MAPVK_VK_TO_VSC) } as u16;
-    input(KEYBDINPUT {
-        wVk: key,
-        wScan: scan,
-        dwFlags: flags,
-        time: 0,
-        dwExtraInfo: OURS,
-    })
+    input(KEYBDINPUT { wVk: key, wScan: scan, dwFlags: flags, time: 0, dwExtraInfo: OURS })
 }
 
 fn unicode_event(unit: u16, up: bool) -> INPUT {
@@ -186,18 +166,9 @@ fn unicode_event(unit: u16, up: bool) -> INPUT {
         flags |= KEYEVENTF_KEYUP;
     }
     let none = VIRTUAL_KEY(0);
-    input(KEYBDINPUT {
-        wVk: none,
-        wScan: unit,
-        dwFlags: flags,
-        time: 0,
-        dwExtraInfo: OURS,
-    })
+    input(KEYBDINPUT { wVk: none, wScan: unit, dwFlags: flags, time: 0, dwExtraInfo: OURS })
 }
 
 fn input(ki: KEYBDINPUT) -> INPUT {
-    INPUT {
-        r#type: INPUT_KEYBOARD,
-        Anonymous: INPUT_0 { ki },
-    }
+    INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki } }
 }

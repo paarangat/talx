@@ -1,12 +1,12 @@
 //! Guards and small conversions shared by the Windows modules.
 
-use std::sync::mpsc::{Receiver, sync_channel};
+use std::sync::mpsc::{sync_channel, Receiver};
 use std::time::Duration;
+use windows::core::PWSTR;
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::System::Com::{
-    COINIT_APARTMENTTHREADED, COINIT_MULTITHREADED, CoInitializeEx, CoTaskMemFree, CoUninitialize,
+    CoInitializeEx, CoTaskMemFree, CoUninitialize, COINIT_APARTMENTTHREADED, COINIT_MULTITHREADED,
 };
-use windows::core::PWSTR;
 
 /// A kernel handle that closes itself.
 pub struct Owned(pub HANDLE);
@@ -27,17 +27,13 @@ impl Com {
     pub fn start() -> Self {
         // SAFETY: balanced by the uninitialize in `drop` when it succeeds. When the thread already
         // uses COM in another mode it fails and changes nothing; COM works all the same.
-        Self {
-            ours: unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok(),
-        }
+        Self { ours: unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok() }
     }
 
     /// The mode the Windows shell asks for.
     pub fn start_for_shell() -> Self {
         // SAFETY: as above.
-        Self {
-            ours: unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }.is_ok(),
-        }
+        Self { ours: unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }.is_ok() }
     }
 }
 
@@ -58,17 +54,11 @@ pub fn on_thread<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> O
     let work = move || {
         let _ = tx.send(f());
     };
-    std::thread::Builder::new()
-        .name("talx-app".into())
-        .spawn(work)
-        .ok()?;
+    std::thread::Builder::new().name("talx-app".into()).spawn(work).ok()?;
     Some(rx)
 }
 
-pub fn within<T: Send + 'static>(
-    max: Duration,
-    f: impl FnOnce() -> T + Send + 'static,
-) -> Option<T> {
+pub fn within<T: Send + 'static>(max: Duration, f: impl FnOnce() -> T + Send + 'static) -> Option<T> {
     on_thread(f)?.recv_timeout(max).ok()
 }
 

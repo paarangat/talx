@@ -114,7 +114,10 @@ impl<'a> Keyboard<'a> {
             }
         };
         let modifier = |keysym| {
-            self.keys.unshifted(keysym, current).map(|(key, _)| key).ok_or_else(|| anyhow::anyhow!("no modifier key"))
+            self.keys
+                .unshifted(keysym, current)
+                .map(|(key, _)| key)
+                .ok_or_else(|| anyhow::anyhow!("no modifier key"))
         };
         let mut modifiers = Vec::new();
         if chord.ctrl {
@@ -149,7 +152,11 @@ impl<'a> Keyboard<'a> {
                 if let Err(error) = result {
                     log::warn!("could not type: {error}");
                 }
-                if written == 0 { Typing::Impossible } else { Typing::Interrupted }
+                if written == 0 {
+                    Typing::Impossible
+                } else {
+                    Typing::Interrupted
+                }
             }
         }
     }
@@ -240,7 +247,8 @@ impl<'a> Keyboard<'a> {
     /// Gives the letters to unused keys, instead of those lent before.
     fn lend(&mut self, letters: &[Keysym]) -> anyhow::Result<HashMap<Keysym, Keycode>> {
         self.take_back()?;
-        let lent: Vec<(Keycode, Keysym)> = self.keys.spare.iter().copied().zip(letters.iter().copied()).collect();
+        let lent: Vec<(Keycode, Keysym)> =
+            self.keys.spare.iter().copied().zip(letters.iter().copied()).collect();
         self.lent = lent.iter().map(|(key, _)| *key).collect();
         self.map(&lent)?;
         std::thread::sleep(LEND);
@@ -317,7 +325,26 @@ impl Keys {
         let no_mods = 0u16.into();
         let map = x
             .conn
-            .xkb_get_map(keyboard, MapPart::KEY_SYMS, none, 0, 0, 0, 0, 0, 0, 0, 0, no_mods, 0, 0, 0, 0, 0, 0)?
+            .xkb_get_map(
+                keyboard,
+                MapPart::KEY_SYMS,
+                none,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                no_mods,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+            )?
             .reply()?;
         let modifiers = x.conn.get_modifier_mapping()?.reply()?.keycodes;
         Ok(Self::new(map.first_key_sym, map.map.syms_rtrn.unwrap_or_default(), &modifiers))
@@ -340,7 +367,10 @@ impl Keys {
         // A key with fewer layouts than the keyboard starts again with its first.
         let group = usize::from(group.checked_rem(key.group_info & 0x0f)?);
         let width = usize::from(key.width);
-        (level < width).then(|| key.syms.get(group * width + level).copied()).flatten().filter(|sym| *sym != NONE)
+        (level < width)
+            .then(|| key.syms.get(group * width + level).copied())
+            .flatten()
+            .filter(|sym| *sym != NONE)
     }
 
     /// The key that gives `keysym` by itself, in the current layout if possible, and the layout.
@@ -366,7 +396,8 @@ impl Keys {
 
     /// All keys that give one of `keysyms` by themselves, in any layout.
     pub fn with_any(&self, keysyms: &[Keysym]) -> Vec<Keycode> {
-        let has = |key| (0..4).any(|group| Self::letter(key, group, 0).is_some_and(|sym| keysyms.contains(&sym)));
+        let has =
+            |key| (0..4).any(|group| Self::letter(key, group, 0).is_some_and(|sym| keysyms.contains(&sym)));
         self.iter().filter(|(_, key)| has(key)).map(|(code, _)| code).collect()
     }
 }

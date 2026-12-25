@@ -60,11 +60,7 @@ pub fn request_permission(pane: SystemPane) {
         SystemPane::Typing if access::current() == TypeAccess::None => {
             access::ask();
             // Since 27.3 it takes a moment until Talx shows up in the list behind the "+".
-            let listed_after = if machine::new_paste_permission() {
-                2
-            } else {
-                0
-            };
+            let listed_after = if machine::new_paste_permission() { 2 } else { 0 };
             open_later(SystemPane::Typing, Duration::from_secs(listed_after));
         }
         SystemPane::KeyListening if listening() != DENIED && !may_listen() => {
@@ -96,22 +92,18 @@ fn open_later(pane: SystemPane, delay: Duration) {
             "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"
         }
         // Since 27.3 this leads to the pane that replaced it.
-        SystemPane::Typing => {
-            "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
-        }
+        SystemPane::Typing => "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility",
         SystemPane::KeyListening => {
             "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent"
         }
         SystemPane::Keyboard => "x-apple.systempreferences:com.apple.Keyboard-Settings.extension",
     };
-    let opened = std::thread::Builder::new()
-        .name("talx-settings".into())
-        .spawn(move || {
-            std::thread::sleep(delay);
-            if let Err(error) = Command::new("/usr/bin/open").arg(link).status() {
-                log::warn!("could not open System Settings: {error}");
-            }
-        });
+    let opened = std::thread::Builder::new().name("talx-settings".into()).spawn(move || {
+        std::thread::sleep(delay);
+        if let Err(error) = Command::new("/usr/bin/open").arg(link).status() {
+            log::warn!("could not open System Settings: {error}");
+        }
+    });
     if let Err(error) = opened {
         log::warn!("could not open System Settings: {error}");
     }

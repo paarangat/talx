@@ -25,17 +25,11 @@ pub fn run<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Option<
     let (tx, rx) = sync_channel(1);
     let theirs = state.clone();
     crate::on_main(move || {
-        if theirs
-            .compare_exchange(WAITING, STARTED, SeqCst, SeqCst)
-            .is_ok()
-        {
+        if theirs.compare_exchange(WAITING, STARTED, SeqCst, SeqCst).is_ok() {
             let _ = tx.send(autoreleasepool(|_| f()));
         }
     });
-    if state
-        .compare_exchange(WAITING, ABANDONED, SeqCst, SeqCst)
-        .is_ok()
-    {
+    if state.compare_exchange(WAITING, ABANDONED, SeqCst, SeqCst).is_ok() {
         log::warn!("the main thread is busy, gave up waiting for it");
         return None;
     }

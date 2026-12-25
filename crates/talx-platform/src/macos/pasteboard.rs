@@ -9,8 +9,7 @@ use objc2::rc::Retained;
 use objc2::runtime::{NSObjectProtocol, ProtocolObject};
 use objc2::{define_class, msg_send, sel, AnyThread, DefinedClass, Message};
 use objc2_app_kit::{
-    NSPasteboard, NSPasteboardAccessBehavior, NSPasteboardItem, NSPasteboardTypeString,
-    NSPasteboardWriting,
+    NSPasteboard, NSPasteboardAccessBehavior, NSPasteboardItem, NSPasteboardTypeString, NSPasteboardWriting,
 };
 use objc2_foundation::{NSArray, NSData, NSObject, NSString};
 use parking_lot::{Condvar, Mutex};
@@ -58,11 +57,7 @@ pub fn text() -> Option<String> {
 pub fn read_text() -> Option<String> {
     // SAFETY: a constant string of AppKit.
     let kind = unsafe { NSPasteboardTypeString };
-    Some(
-        NSPasteboard::generalPasteboard()
-            .stringForType(kind)?
-            .to_string(),
-    )
+    Some(NSPasteboard::generalPasteboard().stringForType(kind)?.to_string())
 }
 
 /// Goes up with every change, whoever makes it.
@@ -100,10 +95,7 @@ pub fn forget() {
 /// Puts back what [`keep`] remembered, unless something else was copied since `change_count`.
 pub fn put_back(change_count: isize) {
     let pasteboard = NSPasteboard::generalPasteboard();
-    if let Some(kept) = KEPT
-        .take()
-        .filter(|_| pasteboard.changeCount() == change_count)
-    {
+    if let Some(kept) = KEPT.take().filter(|_| pasteboard.changeCount() == change_count) {
         kept.write(&pasteboard);
     }
 }
@@ -113,12 +105,7 @@ impl Kept {
         // SAFETY: only asks whether the method exists; it is new in macOS 15.4.
         if pasteboard.respondsToSelector(sel!(accessBehavior)) {
             let access = pasteboard.accessBehavior();
-            if [
-                NSPasteboardAccessBehavior::Ask,
-                NSPasteboardAccessBehavior::AlwaysDeny,
-            ]
-            .contains(&access)
-            {
+            if [NSPasteboardAccessBehavior::Ask, NSPasteboardAccessBehavior::AlwaysDeny].contains(&access) {
                 return None;
             }
         }
@@ -129,10 +116,7 @@ impl Kept {
             let mut formats = Vec::new();
             for kind in item.types().iter() {
                 // Files that another app would only write once they are dropped somewhere.
-                if kind
-                    .to_string()
-                    .starts_with("com.apple.pasteboard.promised")
-                {
+                if kind.to_string().starts_with("com.apple.pasteboard.promised") {
                     continue;
                 }
                 let Some(data) = item.dataForType(&kind) else {
@@ -155,11 +139,7 @@ impl Kept {
         // SAFETY: a constant string of AppKit.
         let kind = unsafe { NSPasteboardTypeString };
         let text = pasteboard.dataForType(kind);
-        Self(
-            text.map(|text| vec![(kind.retain(), text)])
-                .into_iter()
-                .collect(),
-        )
+        Self(text.map(|text| vec![(kind.retain(), text)]).into_iter().collect())
     }
 
     fn write(self, pasteboard: &NSPasteboard) {
@@ -192,10 +172,7 @@ pub struct Progress {
 impl Progress {
     pub fn new() -> Arc<Self> {
         let handover = Mutex::new(Handover::new(Receipts::Reported));
-        Arc::new(Self {
-            handover,
-            changed: Condvar::new(),
-        })
+        Arc::new(Self { handover, changed: Condvar::new() })
     }
 
     pub fn tell(&self, what: impl FnOnce(&mut Handover)) {
@@ -264,10 +241,7 @@ pub fn offer(text: String, keep_previous: bool, progress: Arc<Progress>) -> bool
     // SAFETY: a constant string of AppKit.
     let mut kinds = vec![unsafe { NSPasteboardTypeString }.retain()];
     kinds.extend(NOT_FOR_HISTORY.map(NSString::from_str));
-    let owner = Owner::new(Promise {
-        text: text.clone(),
-        progress,
-    });
+    let owner = Owner::new(Promise { text: text.clone(), progress });
     // SAFETY: the owner has the method that promised data needs, and `OFFER` keeps it alive.
     let change_count = unsafe {
         NSPasteboard::generalPasteboard()
@@ -276,11 +250,7 @@ pub fn offer(text: String, keep_previous: bool, progress: Arc<Progress>) -> bool
     if change_count <= 0 {
         return false;
     }
-    OFFER.set(Some(Offer {
-        text,
-        change_count,
-        _owner: owner,
-    }));
+    OFFER.set(Some(Offer { text, change_count, _owner: owner }));
     true
 }
 
@@ -304,9 +274,5 @@ pub fn settle(put_previous_back: bool) {
 
 /// Whether what is on the clipboard is still our offer.
 pub fn is_offer_intact() -> bool {
-    OFFER.with_borrow(|offer| {
-        offer
-            .as_ref()
-            .is_some_and(|o| o.change_count == change_count())
-    })
+    OFFER.with_borrow(|offer| offer.as_ref().is_some_and(|o| o.change_count == change_count()))
 }

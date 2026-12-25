@@ -33,10 +33,7 @@ pub fn current() -> TypeAccess {
     // SAFETY: takes nothing and only reads whether this process is trusted.
     let trusted = unsafe { AXIsProcessTrusted() };
     let all_apps = if trusted { app_choice() } else { None };
-    rules::classify(
-        trusted,
-        all_apps.map(|choice| is_trusted_with(choice.key, choice.all_apps)),
-    )
+    rules::classify(trusted, all_apps.map(|choice| is_trusted_with(choice.key, choice.all_apps)))
 }
 
 /// Where to post keys so that this app gets them. `None` when it would get nothing.
@@ -97,10 +94,5 @@ fn string_constant(name: &CStr) -> Option<&'static CFString> {
     let everywhere = -2isize as *mut c_void;
     // SAFETY: `name` ends with a zero byte. If the symbol exists, it is a global `CFStringRef` of
     // a framework that is never unloaded.
-    unsafe {
-        dlsym(everywhere, name.as_ptr())
-            .cast::<*const CFString>()
-            .as_ref()?
-            .as_ref()
-    }
+    unsafe { dlsym(everywhere, name.as_ptr()).cast::<*const CFString>().as_ref()?.as_ref() }
 }
