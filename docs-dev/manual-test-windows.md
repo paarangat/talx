@@ -1,9 +1,10 @@
 # Windows: what only a real PC can confirm
 
 The Windows code is checked by the compiler and by tests of its decisions
-(`crates/talx-platform/src/windows/rules.rs`, `trigger.rs`, `paste.rs`). Nothing below has been run
-yet. Use Windows 11, then repeat the parts marked **10** on Windows 10 (1903 or later) and the
-parts marked **arm** on an ARM PC.
+(`crates/talx-platform/src/windows/rules.rs`, `trigger.rs`, `paste.rs`). On one of GitHub's
+machines (Windows Server 2025) Talx heard a recorded sentence and wrote it into Notepad. Nobody has
+gone through the list below yet. Use Windows 11, then repeat the parts marked **10** on Windows 10
+(1903 or later) and the parts marked **arm** on an ARM PC.
 
 Before you start: copy a sentence so that you can see whether it comes back, and turn on the
 clipboard history (Win+V).
