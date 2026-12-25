@@ -54,7 +54,8 @@ full, and Ctrl+V afterwards gives the sentence you had copied.
 - [ ] GNOME on Wayland decides itself where the pill goes. It is visible and can be moved away.
 - [ ] Scaling of 125 % and 150 %, and two displays with different scaling: text is sharp and nothing
       is cut off.
-- [ ] GNOME has no tray without an extension: Talx is reached by starting it again.
+- [ ] GNOME has no tray without an extension: Talx is reached by starting it again, and ended in
+      Settings > General or with `talx quit`.
 - [ ] Orca reads the pages in order and names every button.
 - [ ] An NVIDIA card with the vendor's driver: the window is not blank.
 

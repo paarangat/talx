@@ -554,6 +554,7 @@ const answers: Answers = {
     emit("navigate", { to });
     return null;
   },
+  quit: () => null,
   pill_size: () => null,
 };
 
