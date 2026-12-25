@@ -32,7 +32,7 @@ test.each(Object.entries(themes))("text and outlines can be read in %s", (_, col
   };
   check("ink", ["ground", "sheet", "sheet2", "soft", "well", "lift"], 4.5);
   check("ink2", ["ground", "sheet", "sheet2", "lift"], 4.5);
-  check("sheet", ["ink", "print"], 4.5);
+  check("sheet", ["ink", "ink2"], 4.5); // the primary button, and hovered
   check("on-dye", ["dye"], 4.5);
   check("dye", ["sheet"], 4.5);
   check("dye", ["lift"], 3); // drawn there, never written

@@ -39,7 +39,7 @@ export function Appearance() {
         title="Easy-read font"
         hint="Atkinson Hyperlegible, with a little more space between letters."
         checked={font === "hyperlegible"}
-        onChange={(on) => save({ appearance: { font: on ? "hyperlegible" : "commissioner" } })}
+        onChange={(on) => save({ appearance: { font: on ? "hyperlegible" : "standard" } })}
       />
       <SwitchSetting
         id="motion"

@@ -15,8 +15,8 @@
   line-height: 1.3;
 }
 :global(:root[data-theme="dark"]) .window {
-  --pill: #1b2a2c;
-  --act-ink: #18262a;
+  --pill: #232322;
+  --act-ink: #1a1a19;
 }
 /* The corner that stays put while the window changes its size. */
 .window[data-anchor="top"] {
@@ -199,7 +199,7 @@
   white-space: nowrap;
 }
 .act:hover {
-  background: var(--print);
+  background: var(--ink2);
 }
 .round {
   display: grid;

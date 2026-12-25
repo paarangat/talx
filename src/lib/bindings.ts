@@ -277,7 +277,7 @@ reachable: boolean | null, keyUrl: string | null, defaultSpeechModel: string | n
 
 export type ProviderId = "groq" | "openai" | "deepgram" | "elevenlabs" | "assemblyai" | "soniox" | "mistral" | "gemini" | "anthropic" | "openrouter" | "ollama" | "lmStudio" | "llamaServer" | "custom";
 
-export type ReadingFont = "commissioner" | "hyperlegible";
+export type ReadingFont = "standard" | "hyperlegible";
 
 export type SessionMode = "hold" | "handsFree" | "keepListening" | "note" | "edit" | "practice";
 

@@ -1,27 +1,28 @@
 /* Every colour, size and duration in Talx. Two materials: the sidebar lies on `ground`,
-   the page on `sheet`. Only things that float use `lift`. Pink is live voice, nothing else. */
+   the page on `sheet`. Only things that float use `lift`. Everything is a plain, slightly warm
+   grey but two: copper is the logo and the prints, red is live voice. */
 :root {
-  /* surfaces: talc */
-  --ground: #d8e1de;
-  --sheet: #f1f5f4;
-  --sheet2: #e3ebe9; /* hover and selected on the sheet */
-  --soft: #dce6e3; /* secondary buttons and selects */
-  --well: #cbd7d3; /* those, hovered; hover on the ground */
-  --lift: #fcfdfd; /* fields, menus, dialogs, the pill */
+  /* surfaces: off-white */
+  --ground: #f0efec;
+  --sheet: #fafaf8;
+  --sheet2: #f1f0ed; /* hover and selected on the sheet */
+  --soft: #ebeae6; /* secondary buttons and selects */
+  --well: #dfdeda; /* those, hovered; hover on the ground */
+  --lift: #ffffff; /* fields, menus, dialogs, the pill */
 
-  /* ink: petrol */
-  --ink: #12262c;
-  --ink2: #3f555a; /* secondary text, 7:1 on the sheet */
-  --print: #1b4854; /* a finished print */
-  --edge: #5f7675; /* control outlines, at least 3:1 */
-  --line: #c2cfcb; /* decoration only */
-  --key: #b3c2be; /* the outline of a keyboard key */
+  /* ink: nearly black */
+  --ink: #1f1e1c;
+  --ink2: #5c5a56; /* secondary text, 6:1 on the sheet */
+  --print: #b8742f; /* copper: a finished print. Drawn, never written */
+  --edge: #807d78; /* control outlines, at least 3:1 */
+  --line: #dddbd6; /* decoration only */
+  --key: #cbc8c2; /* the outline of a keyboard key */
 
-  --dye: #be0c4c;
+  --dye: #c0362c;
   --on-dye: #ffffff;
 
   /* type, in rem so that "Text size" scales everything */
-  --face: "Commissioner Variable", "Segoe UI", system-ui, sans-serif;
+  --face: "Bricolage Grotesque Variable", "Segoe UI", system-ui, sans-serif;
   --t-small: 0.8125rem;
   --t-base: 0.9375rem;
   --t-lead: 1.0625rem;
@@ -44,7 +45,7 @@
   --h-ctl: 2rem; /* secondary buttons and selects, 32 px at normal text size */
   --h-pri: 2.5rem; /* the one primary button, 40 px */
 
-  --shade: 18 38 44;
+  --shade: 31 30 28;
   --float: 0 1px 2px rgb(var(--shade) / 0.12), 0 8px 24px rgb(var(--shade) / 0.16);
   --modal: 0 2px 6px rgb(var(--shade) / 0.14), 0 24px 64px rgb(var(--shade) / 0.28);
   --veil: rgb(var(--shade) / 0.34);
@@ -65,24 +66,24 @@
 }
 
 :root[data-theme="dark"] {
-  --ground: #1c282b;
-  --sheet: #233134;
-  --sheet2: #2e3f42;
-  --soft: #344649;
-  --well: #3f5357;
-  --lift: #33464a;
+  --ground: #1a1a19;
+  --sheet: #232322;
+  --sheet2: #2e2e2c;
+  --soft: #373735;
+  --well: #444441;
+  --lift: #31312f;
 
-  --ink: #e7eeec;
-  --ink2: #abbcb9;
-  --print: #c0d5cf;
-  --edge: #839896;
-  --line: #384a4d;
-  --key: #536a6d;
+  --ink: #eeedea;
+  --ink2: #b5b3ae;
+  --print: #d99a52;
+  --edge: #8f8d88;
+  --line: #3c3c39;
+  --key: #5a5955;
 
-  --dye: #ff7096;
-  --on-dye: #22060f;
+  --dye: #ff7b6b;
+  --on-dye: #260806;
 
-  --shade: 4 10 12;
+  --shade: 8 8 8;
   --float: 0 1px 2px rgb(var(--shade) / 0.4), 0 8px 24px rgb(var(--shade) / 0.45);
   --modal: 0 2px 6px rgb(var(--shade) / 0.5), 0 24px 64px rgb(var(--shade) / 0.6);
 
@@ -90,7 +91,7 @@
 }
 
 :root[data-font="hyperlegible"] {
-  --face: "Atkinson Hyperlegible Next Variable", "Commissioner Variable", system-ui, sans-serif;
+  --face: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
   letter-spacing: 0.015em;
   word-spacing: 0.06em;
 }
@@ -99,17 +100,17 @@
 @media (prefers-contrast: more) {
   :root {
     --ink: #000000;
-    --ink2: #1f3338;
-    --edge: #2c4143;
-    --key: #2c4143;
-    --line: #5f7675;
+    --ink2: #33322f;
+    --edge: #45433f;
+    --key: #45433f;
+    --line: #807d78;
   }
   :root[data-theme="dark"] {
     --ink: #ffffff;
-    --ink2: #dbe6e3;
-    --edge: #c4d4d1;
-    --key: #c4d4d1;
-    --line: #839896;
+    --ink2: #e2e0db;
+    --edge: #cfcdc7;
+    --key: #cfcdc7;
+    --line: #8f8d88;
   }
 }
 
