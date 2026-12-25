@@ -49,11 +49,10 @@
     "longDescription": "Talx writes what you say into any app. It runs on your computer or with your own keys, and it is free and open source.",
     "copyright": "Copyright (c) the Talx contributors",
     "license": "MIT",
-    "licenseFile": "../LICENSE",
     "publisher": "Talx",
     "homepage": "https://github.com/paarangat/talx",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
-    "resources": ["resources/*"],
+    "resources": { "resources/*": "resources/", "../LICENSE": "LICENSE", "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md" },
     "createUpdaterArtifacts": false,
     "macOS": {
       "minimumSystemVersion": "13.3",

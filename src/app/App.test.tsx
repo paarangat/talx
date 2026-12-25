@@ -1,9 +1,10 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import axe from "axe-core";
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { backend } from "../mock";
 import { renderWindow } from "../mock/testing";
 import { App } from "./App";
+import { Mishap } from "./Mishap";
 
 beforeEach(() => {
   location.hash = "";
@@ -85,4 +86,18 @@ test("delete is instant and can be undone", async () => {
   expect((await newest()).id).not.toBe(said.id);
   await user.click(await screen.findByRole("button", { name: "Undo" }));
   await waitFor(async () => expect((await newest()).id).toBe(said.id));
+});
+
+test("a window that cannot start says so, and opens on the second try", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const answer = vi.spyOn(backend, "call").mockRejectedValueOnce({ title: "No answer", help: "" });
+  const { user } = renderWindow(
+    <Mishap>
+      <App />
+    </Mishap>,
+  );
+  await user.click(await screen.findByRole("button", { name: "Open it again" }));
+  await today();
+  expect(answer).toHaveBeenCalled();
+  vi.restoreAllMocks();
 });
