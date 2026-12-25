@@ -85,10 +85,7 @@ pub(super) fn read_ask(from: &mut impl Read) -> io::Result<(Ask, Vec<f32>)> {
     from.read_exact(&mut size)?;
     let mut samples = vec![0; length(size, MOST_SAMPLES)? * 4];
     from.read_exact(&mut samples)?;
-    let samples = samples
-        .chunks_exact(4)
-        .map(|bytes| f32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
-        .collect();
+    let samples = samples.as_chunks().0.iter().map(|sample| f32::from_le_bytes(*sample)).collect();
     Ok((serde_json::from_slice(&json)?, samples))
 }
 

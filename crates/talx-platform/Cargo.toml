@@ -8,12 +8,10 @@ license.workspace = true
 
 [dependencies]
 talx-core.workspace = true
-anyhow.workspace = true
 thiserror.workspace = true
 serde.workspace = true
 log.workspace = true
 parking_lot.workspace = true
-arboard = { version = "3.7", default-features = false, features = ["image-data"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6.5"
@@ -40,7 +38,8 @@ windows = { version = "0.62", features = [
 winreg = "0.56"
 
 [target.'cfg(target_os = "linux")'.dependencies]
+anyhow.workspace = true
 x11rb = { version = "0.14", features = ["xtest", "xinput", "xkb"] }
 serde_json.workspace = true
 # Copying on Wayland desktops where `wl-copy` is not installed.
-arboard = { version = "3.7", default-features = false, features = ["wayland-data-control"] }
+arboard = { version = "3.7", default-features = false, features = ["image-data", "wayland-data-control"] }
