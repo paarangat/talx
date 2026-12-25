@@ -55,6 +55,7 @@ impl Handle {
         recording.unwrap_or_else(|| Recording {
             path: None,
             duration_ms: 0,
+            missing_ms: 0,
             levels: Vec::new(),
             samples: Arc::default(),
         })
@@ -252,8 +253,9 @@ impl Session {
     }
 
     fn finish(mut self, incoming: &Receiver<Event>) -> Recording {
+        let mut missing_ms = 0;
         if let Some(mic) = self.mic.take() {
-            mic.stop();
+            missing_ms = mic.stop();
             if mic.failed() {
                 close(mic);
             } else {
@@ -270,6 +272,7 @@ impl Session {
         Recording {
             path: self.spool.take().and_then(Spool::finish),
             duration_ms: (self.samples.len() as u64 * 1000 / u64::from(RATE)) as u32,
+            missing_ms,
             levels: self.levels,
             samples: Arc::new(self.samples),
         }
@@ -357,8 +360,19 @@ mod tests {
         let recording = recording.stop();
         assert!(fixture.saw("started Fake"));
         assert!(recording.duration_ms.abs_diff(1000) <= 60, "{}", recording.duration_ms);
+        assert_eq!(recording.missing_ms, 0);
         assert_eq!(recording.levels.len(), recording.samples.len() / 800);
         assert_eq!(crate::audio::read_file(&recording.path.unwrap()).unwrap().len(), recording.samples.len());
+    }
+
+    #[test]
+    fn sound_that_got_lost_is_admitted() {
+        let fixture = Fixture::new(Duration::ZERO);
+        let recording = fixture.start(None);
+        // Five seconds at once are more than the recorder can hold on to.
+        assert!(fixture.mic.push(&[0.3; 5 * 960 * 100]));
+        fixture.play(0.3, 0.3);
+        assert!(recording.stop().missing_ms > 1000);
     }
 
     #[test]
