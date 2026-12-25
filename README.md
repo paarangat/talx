@@ -45,7 +45,7 @@
 
 There is no account, no word limit and no subscription.
 
-Talx has no paid certificate, so your computer warns you the first time you open it. On a Mac, go to System Settings, Privacy & Security and choose *Open Anyway*. On Windows, choose *More info* and then *Run anyway*.
+Talx has no paid certificate, so your computer warns you the first time you open it. On a Mac, go to System Settings, Privacy & Security and choose *Open Anyway*. On Windows, choose *More info* and then *Run anyway*. For the same reason, a Mac forgets after each update that Talx may type for you. Talx says so on Home, with a button to the page where you switch it on again.
 
 If you used an older Talx, your history, words and keys are carried over the first time you start the new one.
 
@@ -58,7 +58,7 @@ If you used an older Talx, your history, words and keys are carried over the fir
 | Paste the last text again | `⌘ ⌃ V` | `Ctrl Alt V` |
 | Cancel | `Esc` | `Esc` |
 
-You can change all of them. A single key such as the right Alt key works too, and on a Mac so does `fn`.
+You can change all of them. If another app already uses the same keys, choose others in the last step of setup or in Settings. A single key such as the right Alt key works too, and on a Mac so does `fn`.
 
 ## What it does
 
