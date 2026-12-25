@@ -4,6 +4,7 @@ mod devices;
 mod file;
 mod level;
 mod mic;
+mod priority;
 mod resample;
 mod session;
 mod spool;

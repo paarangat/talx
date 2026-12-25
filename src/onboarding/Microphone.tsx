@@ -38,6 +38,7 @@ export function Microphone({ way }: { way: Way }) {
   const [asking, setAsking] = useState(false);
   const allowed = permissions?.microphone === "granted";
   const { data: microphones } = useMicrophones();
+  const none = microphones?.length === 0;
   // Plugging one in starts the test again.
   const { hearing, problem } = useMicrophoneTest(
     allowed && !!microphones?.length,
@@ -57,7 +58,7 @@ export function Microphone({ way }: { way: Way }) {
   return (
     <Step
       way={way}
-      title={allowed ? "Say good morning" : "First, Talx needs to hear you"}
+      title={allowed && !none ? "Say good morning" : "First, Talx needs to hear you"}
       lead="Your voice stays on this computer, unless you choose a cloud service in the next step."
       action={
         allowed
@@ -79,7 +80,7 @@ export function Microphone({ way }: { way: Way }) {
           {denied
             ? "The microphone is switched off for Talx. Switch it on in the system settings, then come back here."
             : allowed
-              ? microphones?.length === 0
+              ? none
                 ? "This computer has no microphone yet. Plug one in, or go on and do it later."
                 : (problem?.message ?? STATUS[hearing])
               : "Your system asks you once. Talx listens only while you dictate."}
