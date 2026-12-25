@@ -15,6 +15,20 @@
   align-content: start;
   gap: var(--s4);
 }
+/* In the middle of the page, with the three ways to begin side by side. */
+.nothing {
+  display: grid;
+  place-content: safe center;
+  height: 100%;
+  /* As much as the title takes above, so that it is the middle of the window. */
+  padding-bottom: 7rem;
+  overflow: auto;
+  text-align: center;
+}
+.nothing > div {
+  max-width: 32rem;
+  text-wrap: balance;
+}
 .begin {
   display: flex;
   flex-wrap: wrap;

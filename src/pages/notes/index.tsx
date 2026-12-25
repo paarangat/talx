@@ -117,7 +117,11 @@ export default function Notes() {
   return (
     <div className={cx(styles.notes, single && styles.single)}>
       <Page title="Notes" back={single ? { label: "All notes", to: "notes" } : undefined}>
-        {nothing && <NoNotes onRecord={record} onCreate={write} onOpenFile={openFile} />}
+        {nothing && (
+          <div className={styles.nothing} data-fill>
+            <NoNotes onRecord={record} onCreate={write} onOpenFile={openFile} />
+          </div>
+        )}
         {error && !notes && (
           <div role="alert" className={styles.problem}>
             <p>{asProblem(error).message}</p>
