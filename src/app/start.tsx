@@ -1,5 +1,5 @@
-import "@fontsource-variable/commissioner/wght.css";
 import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
+import "@fontsource-variable/bricolage-grotesque/wght.css";
 import "../styles/tokens.css";
 import "../styles/base.css";
 import { QueryClientProvider } from "@tanstack/react-query";

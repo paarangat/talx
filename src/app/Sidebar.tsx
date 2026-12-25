@@ -3,6 +3,7 @@ import { platform } from "../lib/platform";
 import { link } from "../lib/router";
 import { keycaps } from "../lib/shortcut";
 import { cx, Icon } from "../ui";
+import mark from "./mark.png";
 import { PLACES, type Place, SETTINGS } from "./navigation";
 import styles from "./Sidebar.module.css";
 
@@ -25,6 +26,10 @@ export function Sidebar({ current, onSearch }: { current: string; onSearch: () =
       className={cx(styles.side, mac && styles.mac)}
       data-tauri-drag-region={mac || undefined}
     >
+      <p className={styles.brand} data-tauri-drag-region={mac || undefined}>
+        <img src={mark} alt="" />
+        Talx
+      </p>
       <button
         type="button"
         className={cx(styles.item, styles.search)}

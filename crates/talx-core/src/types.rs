@@ -29,7 +29,7 @@ macro_rules! wire {
 // ───────────────────────────── Settings ─────────────────────────────
 
 wire_enum!(Theme { System, Light, Dark });
-wire_enum!(ReadingFont { Commissioner, Hyperlegible });
+wire_enum!(ReadingFont { Standard, Hyperlegible });
 wire_enum!(MotionPreference { System, Reduced });
 wire_enum!(
     /// Where a step runs. `Device` never touches the network.
@@ -190,8 +190,8 @@ impl Default for Settings {
                 check_for_updates: true,
             },
             appearance: AppearanceSettings {
-                theme: Theme::System,
-                font: ReadingFont::Commissioner,
+                theme: Theme::Light,
+                font: ReadingFont::Standard,
                 text_scale: 1.0,
                 motion: MotionPreference::System,
             },

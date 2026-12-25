@@ -51,7 +51,7 @@ function shape({ seconds, levels }: Said, width: number, moving: boolean) {
 interface Look {
   /** The one pointed at; the others step back. */
   hot: string | null;
-  /** The last one is live voice, or was until just now: 0 is all pink, 1 is set. */
+  /** The last one is live voice, or was until just now: 0 is all in the live colour, 1 is set. */
   setting: number | null;
   room: number;
 }

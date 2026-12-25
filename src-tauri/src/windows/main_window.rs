@@ -22,8 +22,8 @@ static WANTED: Mutex<Option<String>> = Mutex::new(None);
 
 /// `--ground` in `tokens.css`. The window has this colour before the page draws, so nothing
 /// flashes.
-const LIGHT: Color = Color(0xd8, 0xe1, 0xde, 0xff);
-const DARK: Color = Color(0x1c, 0x28, 0x2b, 0xff);
+const LIGHT: Color = Color(0xf0, 0xef, 0xec, 0xff);
+const DARK: Color = Color(0x1a, 0x1a, 0x19, 0xff);
 
 pub fn create(app: &AppHandle, theme: Theme) -> tauri::Result<()> {
     LOADED.store(false, Ordering::SeqCst);
