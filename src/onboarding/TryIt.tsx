@@ -1,15 +1,20 @@
 import { Mic, Square } from "lucide-react";
 import type { ReactNode } from "react";
 import { call } from "../lib/ipc";
+import { platform } from "../lib/platform";
 import {
   isListening,
   isWriting,
+  useAppInfo,
   useModels,
   usePermissions,
   useProviders,
   useSession,
   useSettings,
 } from "../lib/queries";
+import { isSingleKey } from "../pages/settings/parts/keys";
+import { PermissionSetting } from "../pages/settings/parts/PermissionSetting";
+import { ShortcutSetting } from "../pages/settings/parts/ShortcutSetting";
 import { Button, Keys, LivePrint, MarkedText, toastProblem } from "../ui";
 import styles from "./Onboarding.module.css";
 import { Step } from "./Step";
@@ -55,12 +60,30 @@ function Field() {
           )}
         </div>
       </div>
-      <p className={styles.note}>
-        {tidied
-          ? "Crossed out is what you said and Talx left out. Underlined is new."
-          : "You can choose other keys in Settings."}
-      </p>
+      {tidied && (
+        <p className={styles.note}>Crossed out is what you said and Talx left out. Underlined is new.</p>
+      )}
     </>
+  );
+}
+
+/** Another app may answer to the same keys, and no system tells. So they can be changed right here. */
+function Shortcut() {
+  const { dictate } = useSettings().settings.shortcuts;
+  const { data: info } = useAppInfo();
+  if (!info?.globalShortcuts) return null;
+  return (
+    <div className={styles.keys}>
+      <ShortcutSetting
+        id="talk"
+        action="dictate"
+        title="Your shortcut"
+        hint="Does another app open instead? Choose other keys."
+      />
+      {platform === "macos" && isSingleKey(dictate) && (
+        <PermissionSetting id="key-listening" pane="keyListening" />
+      )}
+    </div>
   );
 }
 
@@ -142,6 +165,7 @@ export function TryIt({ way }: { way: Way }) {
       action={{ label: "Finish", run: way.next }}
     >
       {stage}
+      <Shortcut />
     </Step>
   );
 }

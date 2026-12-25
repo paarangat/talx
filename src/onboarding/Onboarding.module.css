@@ -150,6 +150,9 @@
   color: var(--ink2);
   font-size: var(--t-small);
 }
+.keys {
+  margin-top: var(--s2);
+}
 .missing {
   display: grid;
   justify-items: start;
