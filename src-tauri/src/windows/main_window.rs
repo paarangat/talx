@@ -4,7 +4,7 @@
 use parking_lot::Mutex;
 use std::{
     sync::atomic::{AtomicBool, Ordering},
-    time::Duration,
+    time::{Duration, Instant},
 };
 use talx_core::{Navigate, Theme};
 use tauri::{
@@ -25,8 +25,42 @@ static WANTED: Mutex<Option<String>> = Mutex::new(None);
 const LIGHT: Color = Color(0xd8, 0xe1, 0xde, 0xff);
 const DARK: Color = Color(0x1c, 0x28, 0x2b, 0xff);
 
+/// How long the web view of a Talx that just closed may stand in the way of a new one.
+const PATIENCE: Duration = Duration::from_secs(15);
+
 pub fn create(app: &AppHandle, theme: Theme) -> tauri::Result<()> {
     LOADED.store(false, Ordering::SeqCst);
+    let window = build_patiently(app, theme)?;
+    window.set_background_color(Some(ground(window.theme().unwrap_or(tauri::Theme::Light))))?;
+
+    // A page that does not load must still lead to a window people can see and close.
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(3));
+        if !LOADED.load(Ordering::SeqCst) {
+            log::warn!("the main window took more than 3 seconds to load");
+            loaded(&app);
+        }
+    });
+    Ok(())
+}
+
+/// On Windows the web view runs in processes of its own, which end a moment after Talx does. Until
+/// then Windows answers "in use", so opening Talx right after closing it needs a second try.
+fn build_patiently(app: &AppHandle, theme: Theme) -> tauri::Result<WebviewWindow> {
+    let until = Instant::now() + PATIENCE;
+    loop {
+        match build(app, theme) {
+            Err(e) if cfg!(windows) && Instant::now() < until => {
+                log::warn!("no window yet, trying again: {e}");
+                std::thread::sleep(Duration::from_millis(500));
+            }
+            done => return done,
+        }
+    }
+}
+
+fn build(app: &AppHandle, theme: Theme) -> tauri::Result<WebviewWindow> {
     let builder = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html".into()))
         .title("Talx")
         .inner_size(1120.0, 760.0)
@@ -46,19 +80,7 @@ pub fn create(app: &AppHandle, theme: Theme) -> tauri::Result<()> {
         .title_bar_style(tauri::TitleBarStyle::Overlay)
         .hidden_title(true)
         .traffic_light_position(tauri::LogicalPosition::new(19.0, 24.0));
-    let window = builder.build()?;
-    window.set_background_color(Some(ground(window.theme().unwrap_or(tauri::Theme::Light))))?;
-
-    // A page that does not load must still lead to a window people can see and close.
-    let app = app.clone();
-    std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_secs(3));
-        if !LOADED.load(Ordering::SeqCst) {
-            log::warn!("the main window took more than 3 seconds to load");
-            loaded(&app);
-        }
-    });
-    Ok(())
+    builder.build()
 }
 
 fn loaded(app: &AppHandle) {

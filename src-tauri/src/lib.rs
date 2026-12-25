@@ -120,14 +120,18 @@ fn setup(app: &AppHandle, command: Command) -> Result<(), Box<dyn std::error::Er
         Ok(talx) => talx,
         Err(e) => {
             log::error!("could not open the data folder: {e:#}");
-            apologise(app);
+            apologise(app, "Talx could not open its data folder. Check that your disk is not full, then start Talx again.");
             return Ok(());
         }
     };
     app.manage(talx.clone());
     let settings = talx.settings();
 
-    windows::create(app, &settings)?;
+    if let Err(e) = windows::create(app, &settings) {
+        log::error!("no main window: {e}");
+        apologise(app, "Talx could not open its window. Restart your computer, then start Talx again.");
+        return Ok(());
+    }
     // Some Linux desktops have no place for tray icons. The pill and the window still work there.
     if let Err(e) = tray::create(app) {
         log::warn!("no tray icon: {e}");
@@ -162,16 +166,10 @@ fn command_at_start(command: Command) -> Command {
     }
 }
 
-/// The store did not open, so there is no app to show. Says so in a system dialog and ends.
-fn apologise(app: &AppHandle) {
+/// There is no app to show. Says why in a system dialog and ends.
+fn apologise(app: &AppHandle, why: &str) {
     let handle = app.clone();
-    app.dialog()
-        .message(
-            "Talx could not open its data folder. Check that your disk is not full, then start Talx again.",
-        )
-        .title("Talx")
-        .kind(MessageDialogKind::Error)
-        .show(move |_| handle.exit(1));
+    app.dialog().message(why).title("Talx").kind(MessageDialogKind::Error).show(move |_| handle.exit(1));
 }
 
 /// Quits. A running recording is ended properly and gets a moment to be written.
