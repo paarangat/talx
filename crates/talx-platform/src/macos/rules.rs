@@ -291,6 +291,21 @@ mod tests {
     }
 
     #[test]
+    fn terminals_are_known_by_their_whole_name() {
+        assert!(is_terminal("com.apple.Terminal"));
+        assert!(is_terminal("com.googlecode.iterm2"));
+        assert!(!is_terminal("com.apple.TextEdit"));
+        assert!(!is_terminal("com.apple.Terminal.helper"));
+    }
+
+    #[test]
+    fn an_app_run_from_the_downloads_is_a_temporary_copy() {
+        let copy = "/private/var/folders/ab/T/AppTranslocation/1F/d/Talx.app/Contents/MacOS/talx";
+        assert!(is_temporary_copy(copy));
+        assert!(!is_temporary_copy("/Applications/Talx.app/Contents/MacOS/talx"));
+    }
+
+    #[test]
     fn typing_keeps_characters_whole_and_loses_nothing() {
         use Stroke::*;
         let family = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}";

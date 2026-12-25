@@ -62,7 +62,6 @@ pub struct Engine {
 }
 
 pub(crate) struct Inner {
-    pub config: EngineConfig,
     pub keys: keys::Keys,
     pub local: local::Local,
     pub vad: vad::Vad,
@@ -75,7 +74,7 @@ impl Engine {
         let local = local::Local::new(&config, Arc::new(on_model));
         let keys = keys::Keys::new(&config.data_dir);
         let vad = vad::Vad::new(&config.resource_dir);
-        Self { inner: Arc::new(Inner { config, keys, local, vad }) }
+        Self { inner: Arc::new(Inner { keys, local, vad }) }
     }
 
     pub fn keys(&self) -> &keys::Keys {

@@ -118,11 +118,10 @@ The Silero speech detector is inside the installer (MIT, Copyright (c) 2020-pres
 
 | Model | Made by | Licence |
 |---|---|---|
-| Parakeet TDT 0.6B v2 and v3 | NVIDIA | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted to GGUF |
+| Parakeet TDT 0.6B v3 | NVIDIA | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted to GGUF |
 | Nemotron 3.5 ASR Streaming 0.6B | NVIDIA | OpenMDW 1.1, converted to GGUF |
-| Whisper | OpenAI | Apache 2.0 or MIT, as given on each model page, converted to GGUF |
-| Cohere Transcribe 2.0 | Cohere | Apache 2.0, converted to GGUF |
-| Qwen3 ASR | Alibaba Cloud | Apache 2.0, converted to GGUF |
+| Whisper Base, Small and Large v3 Turbo | OpenAI | Apache 2.0 or MIT, as given on each model page, converted to GGUF |
+| Cohere Transcribe 2.0 Nano | Cohere | Apache 2.0, converted to GGUF |
 
 ## Fonts and icons
 

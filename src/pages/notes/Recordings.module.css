@@ -10,8 +10,9 @@
 }
 .about {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--s3);
+  gap: 0 var(--s3);
   color: var(--ink2);
   font-size: var(--t-small);
 }

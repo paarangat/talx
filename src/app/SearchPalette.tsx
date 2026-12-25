@@ -6,7 +6,7 @@ import { useFoundDictations, useNotes } from "../lib/queries";
 import { go } from "../lib/router";
 import { Icon } from "../ui";
 import { excerpt } from "./excerpt";
-import { DEEPER, PLACES, SETTINGS } from "./navigation";
+import { findPlaces, PLACES, SETTINGS } from "./navigation";
 import styles from "./SearchPalette.module.css";
 
 interface Found {
@@ -27,13 +27,13 @@ function useFound(words: string): { said: Found[]; places: Found[] } {
     .map(({ id, text, createdAt }) => ({ to: `home/${id}`, text, hint: dayAndTime(createdAt) }));
   for (const { id, title, preview, updatedAt } of words ? notes.slice(0, 3) : [])
     said.push({ to: `notes/${id}`, text: title || preview, hint: dayAndTime(updatedAt), icon: NotebookPen });
-  const all = [...PLACES, SETTINGS, ...DEEPER];
-  const wanted = words.toLowerCase();
-  const places = all
-    .filter(({ to, label, also }) =>
-      words ? `${label} ${also ?? ""}`.toLowerCase().includes(wanted) : COMMON.includes(to),
-    )
-    .map(({ to, label, icon }) => ({ to, text: label, icon }));
+  const known = words ? findPlaces(words) : [...PLACES, SETTINGS].filter(({ to }) => COMMON.includes(to));
+  const places = known.map(({ to, label, icon }) => ({
+    to,
+    text: label,
+    icon,
+    hint: to.includes("#") ? "Settings" : undefined,
+  }));
   return { said, places };
 }
 

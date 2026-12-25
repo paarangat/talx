@@ -202,12 +202,12 @@ impl<'a> Keyboard<'a> {
     }
 
     fn tap(&self, key: Keycode, shift: Option<Keycode>) -> anyhow::Result<()> {
-        for shift in shift {
+        if let Some(shift) = shift {
             self.event(KEY_PRESS_EVENT, shift)?;
         }
         self.event(KEY_PRESS_EVENT, key)?;
         self.event(KEY_RELEASE_EVENT, key)?;
-        for shift in shift {
+        if let Some(shift) = shift {
             self.event(KEY_RELEASE_EVENT, shift)?;
         }
         self.x.conn.sync()?;
