@@ -13,7 +13,7 @@ use windows::Win32::UI::Accessibility::{
 const PATIENCE: Duration = Duration::from_millis(400);
 /// So many unanswered questions mean that asking more only costs threads.
 const MOST_OPEN: usize = 3;
-/// Longer than anybody rewrites by voice; keeps a "select all" in a huge file quick.
+/// Keeps a "select all" in a huge file quick. A longer selection is copied instead.
 const MOST_TEXT: i32 = 200_000;
 
 static OPEN: AtomicUsize = AtomicUsize::new(0);
@@ -62,7 +62,12 @@ fn selected_in(element: &IUIAutomationElement) -> Option<String> {
         let mut parts = Vec::new();
         // More than one range is a column selection.
         for i in 0..ranges.Length().ok()? {
-            parts.push(ranges.GetElement(i).ok()?.GetText(MOST_TEXT).ok()?.to_string());
+            let text = ranges.GetElement(i).ok()?.GetText(MOST_TEXT).ok()?;
+            if text.len() >= MOST_TEXT as usize {
+                // Cut off. Whoever replaces the selection would lose the rest of it.
+                return None;
+            }
+            parts.push(text.to_string());
         }
         Some(parts.join("\n"))
     }
