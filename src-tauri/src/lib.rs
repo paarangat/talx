@@ -134,7 +134,8 @@ fn setup(app: &AppHandle, command: Command) -> Result<(), Box<dyn std::error::Er
 
     if let Err(e) = windows::create(app, &settings) {
         log::error!("no main window: {e}");
-        apologise(app, "Talx could not open its window. Restart your computer, then start Talx again.");
+        // On Windows a web view that was ended halfway keeps its files for up to a minute.
+        apologise(app, "Talx could not open its window. Wait a minute, then start Talx again. If that does not help, restart your computer.");
         return Ok(());
     }
     // Some Linux desktops have no place for tray icons. The pill and the window still work there.
