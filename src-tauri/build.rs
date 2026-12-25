@@ -12,7 +12,8 @@ fn main() {
         println!("cargo:rustc-link-arg=/MANIFEST:EMBED");
         println!("cargo:rustc-link-arg=/MANIFESTINPUT:{manifest}");
         println!("cargo:rustc-link-arg=/WX");
-        attributes = attributes.windows_attributes(tauri_build::WindowsAttributes::new_without_app_manifest());
+        attributes =
+            attributes.windows_attributes(tauri_build::WindowsAttributes::new_without_app_manifest());
     }
     if target == "macos" {
         // The recorder uses a function that only newer versions of macOS have, and asks before it

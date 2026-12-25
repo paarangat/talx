@@ -95,13 +95,22 @@ impl Engine {
 
     /// Starts turning a live recording into words. Never blocks and never fails: problems come
     /// out of [`listen::Listener::finish`].
-    pub fn listen(&self, request: Request, on_heard: impl Fn(listen::Heard) + Send + Sync + 'static) -> listen::Listener {
+    pub fn listen(
+        &self,
+        request: Request,
+        on_heard: impl Fn(listen::Heard) + Send + Sync + 'static,
+    ) -> listen::Listener {
         listen::Listener::start(self.clone(), request, Arc::new(on_heard))
     }
 
     /// Words for a finished recording: retry, crash recovery, imported files.
     /// `progress` goes from 0.0 to 1.0.
-    pub async fn transcribe(&self, samples: Arc<Vec<f32>>, request: &Request, progress: impl Fn(f32) + Send + Sync) -> Result<Transcript> {
+    pub async fn transcribe(
+        &self,
+        samples: Arc<Vec<f32>>,
+        request: &Request,
+        progress: impl Fn(f32) + Send + Sync,
+    ) -> Result<Transcript> {
         listen::transcribe(self, samples, request, &progress).await
     }
 

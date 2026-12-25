@@ -62,7 +62,10 @@ impl Drop for Listener {
 }
 
 fn stopped() -> Problem {
-    problem(ProblemKind::Unknown, "Talx could not turn this recording into text. Your recording is safe. Try again.")
+    problem(
+        ProblemKind::Unknown,
+        "Talx could not turn this recording into text. Your recording is safe. Try again.",
+    )
 }
 
 /// Hears a finished recording piece by piece, so an hour needs no more memory than a minute.

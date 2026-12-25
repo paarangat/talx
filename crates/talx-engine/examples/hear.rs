@@ -20,7 +20,9 @@ async fn main() {
         resource_dir: PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../src-tauri/resources"),
         worker_exe: std::env::current_exe().expect("this program has a path"),
     };
-    let engine = Engine::new(config, |model| eprintln!("{} {:?} {} of {}", model.name, model.state, model.downloaded_bytes, model.size_bytes));
+    let engine = Engine::new(config, |model| {
+        eprintln!("{} {:?} {} of {}", model.name, model.state, model.downloaded_bytes, model.size_bytes)
+    });
     let mut speech = Settings::default().speech;
     speech.place = Place::Device;
     speech.local_model.clone_from(model);

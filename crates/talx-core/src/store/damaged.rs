@@ -67,7 +67,8 @@ fn copy_table(old: &Connection, new: &Connection, table: &str) -> rusqlite::Resu
         .collect::<rusqlite::Result<_>>()?;
     let marks: Vec<String> = (1..=columns.len()).map(|n| format!("?{n}")).collect();
     let list = columns.join(", ");
-    let mut insert = new.prepare(&format!("INSERT OR REPLACE INTO {table} ({list}) VALUES ({})", marks.join(", ")))?;
+    let mut insert =
+        new.prepare(&format!("INSERT OR REPLACE INTO {table} ({list}) VALUES ({})", marks.join(", ")))?;
     let mut saved = 0;
     // From both ends: a scan stops at the first broken page, and the rows behind it are still
     // good when read backwards.
@@ -76,7 +77,8 @@ fn copy_table(old: &Connection, new: &Connection, table: &str) -> rusqlite::Resu
         let mut select = old.prepare(&format!("SELECT {list} FROM {table} ORDER BY {key} {order}"))?;
         let mut rows = select.query([])?;
         while let Ok(Some(row)) = rows.next() {
-            let values: rusqlite::Result<Vec<rusqlite::types::Value>> = (0..columns.len()).map(|i| row.get(i)).collect();
+            let values: rusqlite::Result<Vec<rusqlite::types::Value>> =
+                (0..columns.len()).map(|i| row.get(i)).collect();
             if let Ok(values) = values {
                 saved += insert.execute(rusqlite::params_from_iter(values)).unwrap_or(0);
             }
@@ -89,5 +91,6 @@ fn copy_table(old: &Connection, new: &Connection, table: &str) -> rusqlite::Resu
 }
 
 fn rows_complete(old: &Connection, table: &str, saved: usize) -> bool {
-    old.query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get::<_, i64>(0)).is_ok_and(|n| n <= saved as i64)
+    old.query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get::<_, i64>(0))
+        .is_ok_and(|n| n <= saved as i64)
 }

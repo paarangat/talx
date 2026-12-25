@@ -74,7 +74,8 @@ fn pace(recent: &[Spoken]) -> Option<u32> {
 
 /// The current streak, the longest one, and the day the longest began.
 fn streaks(days: &[DayTotal], today: &str) -> (u32, u32, Option<NaiveDate>) {
-    let spoken: BTreeSet<NaiveDate> = days.iter().filter(|d| d.words > 0).filter_map(|d| d.date.parse().ok()).collect();
+    let spoken: BTreeSet<NaiveDate> =
+        days.iter().filter(|d| d.words > 0).filter_map(|d| d.date.parse().ok()).collect();
     let (mut run, mut best) = (0u32, (0u32, None));
     let mut last: Option<NaiveDate> = None;
     for day in &spoken {
@@ -95,7 +96,11 @@ fn streaks(days: &[DayTotal], today: &str) -> (u32, u32, Option<NaiveDate>) {
 fn milestone(total: u64) -> Option<String> {
     let (words, name) = MILESTONES.iter().rev().find(|(words, _)| *words <= total)?;
     // "About" stretches to a sixth more; beyond that it would be a fib.
-    Some(if total * 6 <= words * 7 { format!("about as long as {name}") } else { format!("longer than {name}") })
+    Some(if total * 6 <= words * 7 {
+        format!("about as long as {name}")
+    } else {
+        format!("longer than {name}")
+    })
 }
 
 #[cfg(test)]
@@ -139,7 +144,10 @@ mod tests {
     #[test]
     fn pace_needs_enough_real_speech() {
         assert_eq!(stats(&[], &[spoken(50, 20)], "2026-12-02", 40).pace, None);
-        assert_eq!(stats(&[], &[spoken(150, 60), spoken(1, 600), spoken(5, 900)], "2026-12-02", 40).pace, Some(150));
+        assert_eq!(
+            stats(&[], &[spoken(150, 60), spoken(1, 600), spoken(5, 900)], "2026-12-02", 40).pace,
+            Some(150)
+        );
     }
 
     #[test]

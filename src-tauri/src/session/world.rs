@@ -59,7 +59,11 @@ pub trait World: Send + Sync + 'static {
         request: &'a Request,
         progress: Box<dyn Fn(f32) + Send + Sync + 'a>,
     ) -> Work<'a, Result<Transcript, Problem>>;
-    fn write<'a>(&'a self, writing: &'a WritingSettings, prompt: &'a Prompt) -> Work<'a, Result<String, Problem>>;
+    fn write<'a>(
+        &'a self,
+        writing: &'a WritingSettings,
+        prompt: &'a Prompt,
+    ) -> Work<'a, Result<String, Problem>>;
 
     /// `moved` is false when only the live words changed, which windows and tray need not know.
     fn show(&self, state: &SessionState, moved: bool);

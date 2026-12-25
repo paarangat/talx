@@ -44,12 +44,7 @@ pub(crate) async fn transcribe(
             format!("{name} can write but not listen. Choose another voice engine."),
         ));
     }
-    listen(
-        &Account::open(engine.keys(), request.provider).await?,
-        samples,
-        request,
-    )
-    .await
+    listen(&Account::open(engine.keys(), request.provider).await?, samples, request).await
 }
 
 async fn listen(
@@ -59,10 +54,7 @@ async fn listen(
 ) -> Result<Transcript> {
     let engine = facts(account.provider).engine.to_owned();
     if samples.is_empty() {
-        return Ok(Transcript {
-            engine,
-            ..Transcript::default()
-        });
+        return Ok(Transcript { engine, ..Transcript::default() });
     }
     // Some providers refuse recordings under a tenth of a second.
     let shortest = RATE as usize / 2;
@@ -72,12 +64,7 @@ async fn listen(
     let (max_bytes, max_seconds) = limits(account.provider);
     let sounds = tokio::task::spawn_blocking(move || split::fit(&samples, max_bytes, max_seconds))
         .await
-        .map_err(|_| {
-            problem(
-                ProblemKind::Unknown,
-                "Talx could not prepare this recording. Try again.",
-            )
-        })?;
+        .map_err(|_| problem(ProblemKind::Unknown, "Talx could not prepare this recording. Try again."))?;
 
     let mut pieces = vec![];
     let mut language = None;
@@ -89,14 +76,9 @@ async fn listen(
         pieces.push(heard.text);
     }
     let text = split::join(pieces);
-    let language = language
-        .and_then(|said| languages::heard(&said))
-        .or_else(|| languages::only_one(request.languages));
-    Ok(Transcript {
-        language: language.filter(|_| !text.is_empty()),
-        text,
-        engine,
-    })
+    let language =
+        language.and_then(|said| languages::heard(&said)).or_else(|| languages::only_one(request.languages));
+    Ok(Transcript { language: language.filter(|_| !text.is_empty()), text, engine })
 }
 
 /// The largest upload and the longest recording each provider takes, with room for the rest of
@@ -108,9 +90,7 @@ fn limits(provider: ProviderId) -> (usize, f32) {
         ProviderId::Assemblyai => (250 * MB, HOUR / 3.0 - 5.0),
         // 20 MB for the whole request, where sound grows by a third.
         ProviderId::Gemini => (14 * MB, HOUR),
-        ProviderId::Deepgram | ProviderId::Elevenlabs | ProviderId::Mistral => {
-            (1000 * MB, 2.0 * HOUR)
-        }
+        ProviderId::Deepgram | ProviderId::Elevenlabs | ProviderId::Mistral => (1000 * MB, 2.0 * HOUR),
         ProviderId::Soniox => (1000 * MB, 5.0 * HOUR - 5.0),
         _ => (24 * MB, 2.0 * HOUR),
     }
@@ -118,11 +98,7 @@ fn limits(provider: ProviderId) -> (usize, f32) {
 
 async fn hear(account: &Account, sound: &Sound, request: &CloudRequest<'_>) -> Result<Heard> {
     let default = facts(account.provider).speech_model;
-    let model = if request.model.is_empty() {
-        default
-    } else {
-        request.model
-    };
+    let model = if request.model.is_empty() { default } else { request.model };
     match account.provider {
         ProviderId::Deepgram => deepgram::hear(account, model, sound, request).await,
         ProviderId::Elevenlabs => elevenlabs::hear(account, model, sound, request).await,
@@ -149,11 +125,8 @@ fn words(vocabulary: &[String], max_words: usize, max_tokens: usize) -> Vec<&str
         })
         .take(max_words)
         .take_while(|word| {
-            let tokens = 1 + word
-                .chars()
-                .map(|c| if c.is_ascii() { 1 } else { 4 })
-                .sum::<usize>()
-                .div_ceil(2);
+            let tokens =
+                1 + word.chars().map(|c| if c.is_ascii() { 1 } else { 4 }).sum::<usize>().div_ceil(2);
             let fits = tokens <= left;
             left = left.saturating_sub(tokens);
             fits
@@ -180,19 +153,13 @@ pub(crate) fn live(
     let (keys, provider) = (engine.keys().clone(), request.provider);
     if provider == ProviderId::Soniox {
         let account = async move { Account::open(&keys, provider).await };
-        return Some(Ok(Box::new(soniox_live::Live::start(
-            account, request, on_words,
-        ))));
+        return Some(Ok(Box::new(soniox_live::Live::start(account, request, on_words))));
     }
     tokio::spawn(async move {
         // Reading the key now also gets the keychain's question out of the way.
         if let Ok(account) = Account::open(&keys, provider).await {
             if let Ok(client) = http::client(&account.base) {
-                let _ = client
-                    .head(&account.base)
-                    .timeout(std::time::Duration::from_secs(5))
-                    .send()
-                    .await;
+                let _ = client.head(&account.base).timeout(std::time::Duration::from_secs(5)).send().await;
             }
         }
     });

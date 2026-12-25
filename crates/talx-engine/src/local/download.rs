@@ -35,7 +35,13 @@ enum Interruption {
     Final(Problem),
 }
 
-pub(super) async fn fetch(url: &str, entry: &Entry, path: &Path, part: &Path, on_progress: &OnProgress<'_>) -> Result<()> {
+pub(super) async fn fetch(
+    url: &str,
+    entry: &Entry,
+    path: &Path,
+    part: &Path,
+    on_progress: &OnProgress<'_>,
+) -> Result<()> {
     if let Some(folder) = path.parent() {
         std::fs::create_dir_all(folder).map_err(|error| cannot_write(&error))?;
     }
@@ -69,7 +75,10 @@ pub(super) async fn fetch(url: &str, entry: &Entry, path: &Path, part: &Path, on
     if hex(&hash.finalize()) != entry.sha256 {
         drop(file);
         let _ = std::fs::remove_file(part);
-        return Err(problem(ProblemKind::ModelBroken, format!("{} arrived damaged. Download it again.", entry.name)));
+        return Err(problem(
+            ProblemKind::ModelBroken,
+            format!("{} arrived damaged. Download it again.", entry.name),
+        ));
     }
     let (from, to) = (part.to_path_buf(), path.to_path_buf());
     let place = move || {
@@ -156,7 +165,10 @@ async fn transfer(
     }
     if !status.is_success() {
         log::warn!("model download refused: {status}");
-        let message = format!("{} is not available for download right now. Try again later, or pick another model.", entry.name);
+        let message = format!(
+            "{} is not available for download right now. Try again later, or pick another model.",
+            entry.name
+        );
         return Err(Interruption::Final(problem(ProblemKind::Unknown, message)));
     }
     if got.bytes > 0 && status != reqwest::StatusCode::PARTIAL_CONTENT {
@@ -192,10 +204,18 @@ fn check_space(part: &Path, entry: &Entry, needed: u64) -> Result<()> {
         return Ok(());
     }
     let missing = (needed + SPARE - free).div_ceil(1 << 20);
-    Err(problem(ProblemKind::StorageFull, format!("There is not enough space on your disk for {}. Free {missing} MB and try again.", entry.name)))
+    Err(problem(
+        ProblemKind::StorageFull,
+        format!(
+            "There is not enough space on your disk for {}. Free {missing} MB and try again.",
+            entry.name
+        ),
+    ))
 }
 
-async fn in_background<T: Send + 'static>(work: impl FnOnce() -> std::io::Result<T> + Send + 'static) -> std::io::Result<T> {
+async fn in_background<T: Send + 'static>(
+    work: impl FnOnce() -> std::io::Result<T> + Send + 'static,
+) -> std::io::Result<T> {
     tokio::task::spawn_blocking(work).await.unwrap_or_else(|_| Err(ErrorKind::Other.into()))
 }
 
@@ -231,13 +251,25 @@ mod tests {
             for stream in listener.incoming() {
                 let mut stream = stream.unwrap();
                 let lines = BufReader::new(stream.try_clone().unwrap()).lines();
-                let head: Vec<String> = lines.map_while(|line| line.ok().filter(|line| !line.is_empty())).collect();
-                let range = head.iter().find_map(|line| line.to_lowercase().strip_prefix("range: bytes=").map(str::to_string));
-                let from: usize = range.as_deref().map_or(0, |range| range.trim_end_matches('-').parse().unwrap());
+                let head: Vec<String> =
+                    lines.map_while(|line| line.ok().filter(|line| !line.is_empty())).collect();
+                let range = head
+                    .iter()
+                    .find_map(|line| line.to_lowercase().strip_prefix("range: bytes=").map(str::to_string));
+                let from: usize =
+                    range.as_deref().map_or(0, |range| range.trim_end_matches('-').parse().unwrap());
                 seen.lock().push(range.unwrap_or_default());
                 let status = if from > 0 { "206 Partial Content" } else { "200 OK" };
-                let _ = write!(stream, "HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n", SIZE - from);
-                let end = if break_off_after.is_empty() { SIZE } else { SIZE.min(from + break_off_after.remove(0)) };
+                let _ = write!(
+                    stream,
+                    "HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                    SIZE - from
+                );
+                let end = if break_off_after.is_empty() {
+                    SIZE
+                } else {
+                    SIZE.min(from + break_off_after.remove(0))
+                };
                 for part in content()[from..end].chunks(10_000) {
                     if stream.write_all(part).is_err() {
                         break;
@@ -260,7 +292,12 @@ mod tests {
         let states = Arc::new(Mutex::new(Vec::new()));
         let seen = states.clone();
         let entry = Entry { id: "tiny", file: "tiny.gguf", bytes: SIZE as u64, sha256, ..MODELS[0].clone() };
-        let store = Store::new(folder.path().join("models"), host, vec![entry], Arc::new(move |model| seen.lock().push(model)));
+        let store = Store::new(
+            folder.path().join("models"),
+            host,
+            vec![entry],
+            Arc::new(move |model| seen.lock().push(model)),
+        );
         Fixture { folder, store, states }
     }
 

@@ -21,28 +21,15 @@ async fn ask(
 ) -> (Result<Transcript>, Vec<Seen>) {
     let server = Server::start(replies).await;
     let (languages, vocabulary) = (strings(languages), strings(&["Talx", "Ada Lovelace"]));
-    let request = CloudRequest {
-        provider,
-        model: "",
-        languages: &languages,
-        vocabulary: &vocabulary,
-    };
+    let request = CloudRequest { provider, model: "", languages: &languages, vocabulary: &vocabulary };
     let samples = (0..RATE).map(|i| (i as f32 * 0.1).sin() * 0.1).collect();
-    let transcript = listen(
-        &Account::for_test(provider, server.url("")),
-        Arc::new(samples),
-        &request,
-    )
-    .await;
+    let transcript = listen(&Account::for_test(provider, server.url("")), Arc::new(samples), &request).await;
     (transcript, server.seen())
 }
 
 fn assert_flac(bytes: &[u8]) {
     let mut reader = claxon::FlacReader::new(bytes).unwrap();
-    assert_eq!(
-        (reader.streaminfo().sample_rate, reader.samples().count()),
-        (16_000, 16_000)
-    );
+    assert_eq!((reader.streaminfo().sample_rate, reader.samples().count()), (16_000, 16_000));
 }
 
 /// All fields of an upload form except the sound, which must be a FLAC file.
@@ -50,52 +37,31 @@ fn fields(seen: &Seen, sound: &str) -> Vec<(String, String)> {
     let mut form = seen.form();
     let at = form.iter().position(|(name, ..)| name == sound).unwrap();
     let (_, head, bytes) = form.remove(at);
-    assert!(
-        head.contains("audio/flac") && head.contains("filename="),
-        "{head}"
-    );
+    assert!(head.contains("audio/flac") && head.contains("filename="), "{head}");
     assert_flac(&bytes);
-    form.into_iter()
-        .map(|(name, _, bytes)| (name, String::from_utf8(bytes).unwrap()))
-        .collect()
+    form.into_iter().map(|(name, _, bytes)| (name, String::from_utf8(bytes).unwrap())).collect()
 }
 
 fn pairs(list: &[(&str, &str)]) -> Vec<(String, String)> {
-    list.iter()
-        .map(|(name, value)| (name.to_string(), value.to_string()))
-        .collect()
+    list.iter().map(|(name, value)| (name.to_string(), value.to_string())).collect()
 }
 
 #[track_caller]
 fn assert_heard(transcript: Result<Transcript>, language: Option<&str>, engine: &str) {
     let transcript = transcript.unwrap();
     assert_eq!(
-        (
-            transcript.text.as_str(),
-            transcript.language.as_deref(),
-            transcript.engine.as_str()
-        ),
+        (transcript.text.as_str(), transcript.language.as_deref(), transcript.engine.as_str()),
         ("Hello there.", language, engine)
     );
 }
 
 #[tokio::test]
 async fn groq() {
-    let (heard, seen) = ask(
-        Groq,
-        &["en"],
-        vec![Reply::json(
-            200,
-            r#"{"text":" Hello there.","language":"English"}"#,
-        )],
-    )
-    .await;
+    let (heard, seen) =
+        ask(Groq, &["en"], vec![Reply::json(200, r#"{"text":" Hello there.","language":"English"}"#)]).await;
     assert_heard(heard, Some("en"), "Groq Whisper");
     assert_eq!(
-        (
-            seen[0].path.as_str(),
-            seen[0].headers["authorization"].as_str()
-        ),
+        (seen[0].path.as_str(), seen[0].headers["authorization"].as_str()),
         ("/audio/transcriptions", "Bearer not-a-real-key")
     );
     let expected = [
@@ -107,15 +73,9 @@ async fn groq() {
     assert_eq!(fields(&seen[0], "file"), pairs(&expected));
 
     // Whisper takes one language. With several, it has to find out by itself.
-    let (heard, seen) = ask(
-        Groq,
-        &["en", "de"],
-        vec![Reply::json(
-            200,
-            r#"{"text":"Hello there.","language":"german"}"#,
-        )],
-    )
-    .await;
+    let (heard, seen) =
+        ask(Groq, &["en", "de"], vec![Reply::json(200, r#"{"text":"Hello there.","language":"german"}"#)])
+            .await;
     assert_heard(heard, Some("de"), "Groq Whisper");
     assert!(seen[0].values("language").is_empty());
 }
@@ -125,10 +85,7 @@ async fn openai() {
     let (heard, seen) = ask(
         Openai,
         &["en", "de"],
-        vec![Reply::json(
-            200,
-            r#"{"text":"Hello there.","languages":[{"code":"en"}]}"#,
-        )],
+        vec![Reply::json(200, r#"{"text":"Hello there.","languages":[{"code":"en"}]}"#)],
     )
     .await;
     assert_heard(heard, Some("en"), "OpenAI Transcribe");
@@ -145,32 +102,17 @@ async fn openai() {
 
 #[tokio::test]
 async fn openrouter() {
-    let (heard, seen) = ask(
-        Openrouter,
-        &["en"],
-        vec![Reply::json(200, r#"{"text":"Hello there."}"#)],
-    )
-    .await;
+    let (heard, seen) = ask(Openrouter, &["en"], vec![Reply::json(200, r#"{"text":"Hello there."}"#)]).await;
     assert_heard(heard, Some("en"), "OpenRouter");
-    let expected = [
-        ("model", "openai/whisper-large-v3-turbo"),
-        ("language", "en"),
-        ("prompt", "Talx, Ada Lovelace."),
-    ];
+    let expected =
+        [("model", "openai/whisper-large-v3-turbo"), ("language", "en"), ("prompt", "Talx, Ada Lovelace.")];
     assert_eq!(fields(&seen[0], "file"), pairs(&expected));
 }
 
 #[tokio::test]
 async fn mistral() {
-    let (heard, seen) = ask(
-        Mistral,
-        &[],
-        vec![Reply::json(
-            200,
-            r#"{"text":"Hello there.","language":"en"}"#,
-        )],
-    )
-    .await;
+    let (heard, seen) =
+        ask(Mistral, &[], vec![Reply::json(200, r#"{"text":"Hello there.","language":"en"}"#)]).await;
     assert_heard(heard, Some("en"), "Mistral Voxtral");
     let expected = [
         ("model", "voxtral-mini-transcribe-3-1"),
@@ -179,24 +121,14 @@ async fn mistral() {
         ("context_bias", "Ada Lovelace"),
     ];
     assert_eq!(fields(&seen[0], "file"), pairs(&expected));
-    let (_, seen) = ask(
-        Mistral,
-        &["en"],
-        vec![Reply::json(200, r#"{"text":"Hello there."}"#)],
-    )
-    .await;
-    assert_eq!(
-        (
-            seen[0].values("language"),
-            seen[0].values("return_language")
-        ),
-        (strings(&["en"]), vec![])
-    );
+    let (_, seen) = ask(Mistral, &["en"], vec![Reply::json(200, r#"{"text":"Hello there."}"#)]).await;
+    assert_eq!((seen[0].values("language"), seen[0].values("return_language")), (strings(&["en"]), vec![]));
 }
 
 #[tokio::test]
 async fn deepgram() {
-    let reply = r#"{"results":{"channels":[{"alternatives":[{"transcript":"Hello there.","languages":["en"]}]}]}}"#;
+    let reply =
+        r#"{"results":{"channels":[{"alternatives":[{"transcript":"Hello there.","languages":["en"]}]}]}}"#;
     let (heard, seen) = ask(Deepgram, &["en"], vec![Reply::json(200, reply)]).await;
     assert_heard(heard, Some("en"), "Deepgram Nova");
     assert_eq!(
@@ -204,10 +136,7 @@ async fn deepgram() {
         "/listen?model=nova-3&smart_format=true&language=en&keyterm=Talx&keyterm=Ada+Lovelace"
     );
     assert_eq!(
-        (
-            seen[0].headers["authorization"].as_str(),
-            seen[0].headers["content-type"].as_str()
-        ),
+        (seen[0].headers["authorization"].as_str(), seen[0].headers["content-type"].as_str()),
         ("Token not-a-real-key", "audio/flac")
     );
     assert_flac(&seen[0].body);
@@ -218,18 +147,12 @@ async fn elevenlabs() {
     let (heard, seen) = ask(
         Elevenlabs,
         &["en", "de"],
-        vec![Reply::json(
-            200,
-            r#"{"text":"Hello there.","language_code":"eng"}"#,
-        )],
+        vec![Reply::json(200, r#"{"text":"Hello there.","language_code":"eng"}"#)],
     )
     .await;
     assert_heard(heard, Some("en"), "ElevenLabs Scribe");
     assert_eq!(
-        (
-            seen[0].path.as_str(),
-            seen[0].headers["xi-api-key"].as_str()
-        ),
+        (seen[0].path.as_str(), seen[0].headers["xi-api-key"].as_str()),
         ("/speech-to-text", "not-a-real-key")
     );
     let expected = [
@@ -246,31 +169,16 @@ async fn elevenlabs() {
 
 #[tokio::test]
 async fn assemblyai() {
-    let (heard, seen) = ask(
-        Assemblyai,
-        &["en"],
-        vec![Reply::json(200, r#"{"text":"Hello there."}"#)],
-    )
-    .await;
+    let (heard, seen) = ask(Assemblyai, &["en"], vec![Reply::json(200, r#"{"text":"Hello there."}"#)]).await;
     assert_heard(heard, Some("en"), "AssemblyAI");
     assert_eq!(
-        (
-            seen[0].path.as_str(),
-            seen[0].headers["authorization"].as_str()
-        ),
+        (seen[0].path.as_str(), seen[0].headers["authorization"].as_str()),
         ("/transcribe", "not-a-real-key")
     );
     assert_eq!(seen[0].headers["x-aai-model"], "universal-3-6-pro");
-    assert_eq!(
-        seen[0].form()[0].0,
-        "config",
-        "the settings have to come first"
-    );
+    assert_eq!(seen[0].form()[0].0, "config", "the settings have to come first");
     let config: Value = serde_json::from_str(&fields(&seen[0], "audio")[0].1).unwrap();
-    assert_eq!(
-        config,
-        json!({ "language_codes": ["en"], "keyterms_prompt": ["Talx", "Ada Lovelace"] })
-    );
+    assert_eq!(config, json!({ "language_codes": ["en"], "keyterms_prompt": ["Talx", "Ada Lovelace"] }));
 }
 
 #[tokio::test]
@@ -282,25 +190,15 @@ async fn gemini() {
     let (heard, seen) = ask(Gemini, &[], vec![Reply::json(200, reply.to_string())]).await;
     assert_heard(heard, Some("en"), "Gemini");
     assert_eq!(
-        (
-            seen[0].path.as_str(),
-            seen[0].headers["x-goog-api-key"].as_str()
-        ),
+        (seen[0].path.as_str(), seen[0].headers["x-goog-api-key"].as_str()),
         ("/interactions", "not-a-real-key")
     );
     let body = seen[0].json();
-    assert_eq!(
-        (&body["model"], &body["store"]),
-        (&json!("gemini-transcribe-1"), &json!(false))
-    );
+    assert_eq!((&body["model"], &body["store"]), (&json!("gemini-transcribe-1"), &json!(false)));
     let settings = json!({ "language_codes": [], "custom_vocabulary": ["Talx", "Ada Lovelace"], "mode": { "type": "verbatim" } });
     assert_eq!(body["generation_config"]["transcription_config"], settings);
     use base64::prelude::{Engine as _, BASE64_STANDARD};
-    assert_flac(
-        &BASE64_STANDARD
-            .decode(body["input"][0]["data"].as_str().unwrap())
-            .unwrap(),
-    );
+    assert_flac(&BASE64_STANDARD.decode(body["input"][0]["data"].as_str().unwrap()).unwrap());
 }
 
 #[tokio::test]
@@ -319,30 +217,15 @@ async fn soniox_deletes_what_it_uploaded() {
     ])
     .await;
     let (languages, vocabulary) = (strings(&["en", "de"]), strings(&["Talx"]));
-    let request = CloudRequest {
-        provider: Soniox,
-        model: "",
-        languages: &languages,
-        vocabulary: &vocabulary,
-    };
-    let heard = listen(
-        &Account::for_test(Soniox, server.url("")),
-        Arc::new(vec![0.1; 16_000]),
-        &request,
-    )
-    .await;
+    let request =
+        CloudRequest { provider: Soniox, model: "", languages: &languages, vocabulary: &vocabulary };
+    let heard =
+        listen(&Account::for_test(Soniox, server.url("")), Arc::new(vec![0.1; 16_000]), &request).await;
     assert_heard(heard, Some("en"), "Soniox");
     until(|| server.seen().len() == 7).await;
     let seen = server.seen();
-    let calls: Vec<_> = seen
-        .iter()
-        .map(|seen| format!("{} {}", seen.method, seen.path))
-        .collect();
-    let (post, get, job) = (
-        "POST /transcriptions",
-        "GET /transcriptions/job-1",
-        "/transcriptions/job-1",
-    );
+    let calls: Vec<_> = seen.iter().map(|seen| format!("{} {}", seen.method, seen.path)).collect();
+    let (post, get, job) = ("POST /transcriptions", "GET /transcriptions/job-1", "/transcriptions/job-1");
     assert_eq!(
         calls,
         [
@@ -372,42 +255,24 @@ async fn until(done: impl Fn() -> bool) {
 #[tokio::test]
 async fn problems_are_in_plain_words_and_never_the_providers_own() {
     let body = r#"{"error":{"message":"secret raw text","code":"invalid_api_key"}}"#;
-    for provider in [
-        Groq, Openai, Deepgram, Elevenlabs, Assemblyai, Mistral, Gemini, Openrouter, Soniox,
-    ] {
-        let problem = ask(provider, &[], vec![Reply::json(401, body)])
-            .await
-            .0
-            .unwrap_err();
+    for provider in [Groq, Openai, Deepgram, Elevenlabs, Assemblyai, Mistral, Gemini, Openrouter, Soniox] {
+        let problem = ask(provider, &[], vec![Reply::json(401, body)]).await.0.unwrap_err();
         assert_eq!(problem.kind, ProblemKind::KeyRejected, "{provider:?}");
         assert!(
-            problem.message.starts_with(facts(provider).name)
-                && !problem.message.contains("secret"),
+            problem.message.starts_with(facts(provider).name) && !problem.message.contains("secret"),
             "{}",
             problem.message
         );
-        let strange = ask(provider, &[], vec![Reply::json(200, r#"{"surprise":1}"#)])
-            .await
-            .0;
-        assert!(
-            strange.is_err(),
-            "{provider:?} must not turn a strange answer into silence"
-        );
+        let strange = ask(provider, &[], vec![Reply::json(200, r#"{"surprise":1}"#)]).await.0;
+        assert!(strange.is_err(), "{provider:?} must not turn a strange answer into silence");
     }
 }
 
 #[test]
 fn only_words_that_fit_are_sent() {
     let long = "x".repeat(51);
-    let vocabulary = strings(&[
-        " Talx ",
-        "",
-        "a <b>",
-        "my address is far too long",
-        &long,
-        "日本語",
-        "second",
-    ]);
+    let vocabulary =
+        strings(&[" Talx ", "", "a <b>", "my address is far too long", &long, "日本語", "second"]);
     assert_eq!(words(&vocabulary, 100, 100), ["Talx", "日本語", "second"]);
     assert_eq!(words(&vocabulary, 1, 100), ["Talx"]);
     assert_eq!(words(&vocabulary, 100, 5), ["Talx"]);
@@ -424,11 +289,7 @@ struct Fake {
 async fn soniox(delay: Duration, answers: Vec<Value>, last: Option<Vec<Value>>) -> Fake {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", listener.local_addr().unwrap());
-    let fake = Fake {
-        url,
-        seen: Arc::default(),
-        key: Arc::default(),
-    };
+    let fake = Fake { url, seen: Arc::default(), key: Arc::default() };
     let (seen, key) = (fake.seen.clone(), fake.key.clone());
     tokio::spawn(async move {
         let (stream, _) = listener.accept().await.unwrap();
@@ -436,34 +297,23 @@ async fn soniox(delay: Duration, answers: Vec<Value>, last: Option<Vec<Value>>) 
         #[allow(clippy::result_large_err)] // The library decides on this type.
         let look = |request: &Request, response: Response| {
             assert_eq!(request.uri().path(), "/transcribe-websocket");
-            *key.lock() = request.headers()["authorization"]
-                .to_str()
-                .unwrap()
-                .to_owned();
+            *key.lock() = request.headers()["authorization"].to_str().unwrap().to_owned();
             Ok(response)
         };
-        let mut socket = tokio_tungstenite::accept_hdr_async(stream, look)
-            .await
-            .unwrap();
+        let mut socket = tokio_tungstenite::accept_hdr_async(stream, look).await.unwrap();
         let mut answers = Some(answers);
         while let Some(Ok(message)) = socket.next().await {
             seen.lock().push(message.clone());
             if message.is_binary() {
                 for answer in answers.take().unwrap_or_default() {
-                    socket
-                        .send(Message::text(answer.to_string()))
-                        .await
-                        .unwrap();
+                    socket.send(Message::text(answer.to_string())).await.unwrap();
                 }
                 if last.is_none() {
                     return;
                 }
             } else if message == Message::text("") {
                 for answer in last.clone().unwrap_or_default() {
-                    socket
-                        .send(Message::text(answer.to_string()))
-                        .await
-                        .unwrap();
+                    socket.send(Message::text(answer.to_string())).await.unwrap();
                 }
             }
         }
@@ -474,12 +324,8 @@ async fn soniox(delay: Duration, answers: Vec<Value>, last: Option<Vec<Value>>) 
 fn speak(fake: &Fake, languages: &[&str]) -> (Box<dyn LiveCloud>, Arc<Mutex<Vec<LiveWords>>>) {
     let words = Arc::new(Mutex::new(vec![]));
     let (languages, vocabulary) = (strings(languages), strings(&["Talx"]));
-    let request = CloudRequest {
-        provider: Soniox,
-        model: "",
-        languages: &languages,
-        vocabulary: &vocabulary,
-    };
+    let request =
+        CloudRequest { provider: Soniox, model: "", languages: &languages, vocabulary: &vocabulary };
     let account = Account::for_test(Soniox, fake.url.clone());
     let heard = words.clone();
     let live = soniox_live::Live::start(
@@ -495,10 +341,7 @@ fn token(text: &str, is_final: bool) -> Value {
 }
 
 fn live_words(settled: &str, moving: &str) -> LiveWords {
-    LiveWords {
-        settled: settled.into(),
-        moving: moving.into(),
-    }
+    LiveWords { settled: settled.into(), moving: moving.into() }
 }
 
 #[tokio::test]
@@ -544,22 +387,13 @@ async fn soniox_live_revises_words_until_they_are_final() {
         .collect();
     assert_eq!(
         (sound.len(), &sound[..2], &sound[6398..]),
-        (
-            6400,
-            &16384i16.to_le_bytes()[..],
-            &(-32767i16).to_le_bytes()[..]
-        )
+        (6400, &16384i16.to_le_bytes()[..], &(-32767i16).to_le_bytes()[..])
     );
 }
 
 #[tokio::test]
 async fn soniox_live_reports_a_lost_connection() {
-    let fake = soniox(
-        Duration::ZERO,
-        vec![json!({ "tokens": [token("Hello", true)] })],
-        None,
-    )
-    .await;
+    let fake = soniox(Duration::ZERO, vec![json!({ "tokens": [token("Hello", true)] })], None).await;
     let (mut live, _) = speak(&fake, &[]);
     let mut problem: Option<Problem> = None;
     for _ in 0..500 {
@@ -581,8 +415,5 @@ async fn soniox_live_explains_a_refused_key() {
     let (mut live, _) = speak(&fake, &[]);
     live.push(&[0.1; 160]).await.unwrap();
     let problem = live.finish().await.unwrap_err();
-    assert_eq!(
-        (problem.kind, problem.message.contains("raw")),
-        (ProblemKind::KeyRejected, false)
-    );
+    assert_eq!((problem.kind, problem.message.contains("raw")), (ProblemKind::KeyRejected, false));
 }

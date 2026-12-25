@@ -19,8 +19,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png" />
-    <img src="docs/images/home-light.png" alt="The Talx window. Each dictation in the list has a small drawing of the voice that spoke it." width="900" />
+    <source media="(prefers-color-scheme: dark)" srcset=".github/images/home-dark.png" />
+    <img src=".github/images/home-light.png" alt="The Talx window. Each dictation in the list has a small drawing of the voice that spoke it." width="900" />
   </picture>
 </p>
 
@@ -40,8 +40,8 @@ There is no account, no word limit and no subscription.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/changes-dark.png" />
-    <img src="docs/images/changes-light.png" alt="One dictation with its changes marked: removed words are struck through, and each mark says why." width="900" />
+    <source media="(prefers-color-scheme: dark)" srcset=".github/images/changes-dark.png" />
+    <img src=".github/images/changes-light.png" alt="One dictation with its changes marked: removed words are struck through, and each mark says why." width="900" />
   </picture>
 </p>
 

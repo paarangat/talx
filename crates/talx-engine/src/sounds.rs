@@ -66,7 +66,8 @@ fn run(sounds: &Receiver<(Sound, f32)>) {
 }
 
 fn open() -> Option<MixerDeviceSink> {
-    let opened = DeviceSinkBuilder::from_default_device().and_then(|speaker| speaker.with_error_callback(|_| {}).open_sink_or_fallback());
+    let opened = DeviceSinkBuilder::from_default_device()
+        .and_then(|speaker| speaker.with_error_callback(|_| {}).open_sink_or_fallback());
     let mut speaker = opened.inspect_err(|error| log::info!("no speaker for sounds: {error}")).ok()?;
     speaker.log_on_drop(false);
     Some(speaker)
@@ -119,7 +120,8 @@ mod tests {
             let loudest = samples.iter().fold(0.0_f32, |loudest, sample| loudest.max(sample.abs()));
             assert!((loudest - PEAK).abs() < 0.001);
             assert!(samples[0].abs() < 0.001 && samples[samples.len() - 1].abs() < 0.001);
-            let steepest = samples.windows(2).fold(0.0_f32, |steepest, pair| steepest.max((pair[1] - pair[0]).abs()));
+            let steepest =
+                samples.windows(2).fold(0.0_f32, |steepest, pair| steepest.max((pair[1] - pair[0]).abs()));
             assert!(steepest < 0.05, "{sound:?} clicks: {steepest}");
         }
     }

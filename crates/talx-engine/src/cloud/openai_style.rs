@@ -16,13 +16,10 @@ pub(super) async fn hear(
 ) -> Result<Heard> {
     let fields = fields(account.provider, model, request);
     let answer = http::ask(account.name, http::patience(sound.seconds), || {
-        let form = fields.iter().fold(
-            Form::new().text("model", model.to_owned()),
-            |form, (name, value)| form.text(*name, value.clone()),
-        );
-        Ok(account
-            .post("/audio/transcriptions")?
-            .multipart(form.part("file", flac_part(sound)?)))
+        let form = fields.iter().fold(Form::new().text("model", model.to_owned()), |form, (name, value)| {
+            form.text(*name, value.clone())
+        });
+        Ok(account.post("/audio/transcriptions")?.multipart(form.part("file", flac_part(sound)?)))
     })
     .await?;
     let language = answer
@@ -31,40 +28,25 @@ pub(super) async fn hear(
         .and_then(Value::as_str)
         .map(str::to_owned);
     match answer.get("text").and_then(Value::as_str) {
-        Some(text) => Ok(Heard {
-            text: text.to_owned(),
-            language,
-        }),
+        Some(text) => Ok(Heard { text: text.to_owned(), language }),
         None => Err(http::unreadable(account.name)),
     }
 }
 
 pub(super) fn flac_part(sound: &Sound) -> Result<Part> {
     let part = Part::bytes(sound.flac.clone()).file_name("speech.flac");
-    part.mime_str("audio/flac")
-        .map_err(|_| http::unreadable("This computer"))
+    part.mime_str("audio/flac").map_err(|_| http::unreadable("This computer"))
 }
 
-fn fields(
-    provider: ProviderId,
-    model: &str,
-    request: &CloudRequest<'_>,
-) -> Vec<(&'static str, String)> {
+fn fields(provider: ProviderId, model: &str, request: &CloudRequest<'_>) -> Vec<(&'static str, String)> {
     let mut fields = vec![];
     let codes = languages::codes(request.languages);
     match provider {
         ProviderId::Openai if model.starts_with("gpt-transcribe") => {
             fields.push(("response_format", "json".to_owned()));
+            fields.extend(codes.into_iter().filter(|code| code.len() == 2).map(|code| ("languages[]", code)));
             fields.extend(
-                codes
-                    .into_iter()
-                    .filter(|code| code.len() == 2)
-                    .map(|code| ("languages[]", code)),
-            );
-            fields.extend(
-                words(request.vocabulary, 100, 1000)
-                    .into_iter()
-                    .map(|word| ("keywords[]", word.to_owned())),
+                words(request.vocabulary, 100, 1000).into_iter().map(|word| ("keywords[]", word.to_owned())),
             );
         }
         ProviderId::Mistral => {

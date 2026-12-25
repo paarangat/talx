@@ -3,7 +3,10 @@
 //! Everybody writes down what they want in `WANT` and calls `settle`, which makes the window match
 //! on the main thread. So it does not matter in which order size, session and settings change.
 
-use super::{desktop, place::{place, Area}};
+use super::{
+    desktop,
+    place::{place, Area},
+};
 use parking_lot::Mutex;
 use std::{
     sync::atomic::{AtomicBool, Ordering},
@@ -153,7 +156,9 @@ pub fn settle(app: &AppHandle) {
     let _ = app.run_on_main_thread(move || {
         let want = *WANT.lock();
         let Some(window) = handle.get_webview_window(LABEL) else {
-            return if want.visible() { build_later(handle) };
+            return if want.visible() {
+                build_later(handle)
+            };
         };
         if !want.visible() {
             desktop::hide_pill(&window);

@@ -57,7 +57,8 @@ impl Process {
     /// `hear` of `None` only loads the model. A crash is answered with one new process and one
     /// more try. Must run to its end once begun, or the two sides get out of step.
     pub async fn ask(&mut self, model: &Path, hear: Option<Hear>, samples: &[f32]) -> Result<Words, Trouble> {
-        let limit = LOAD_WITHIN + SLOWEST * Duration::from_secs(samples.len() as u64 / u64::from(crate::RATE));
+        let limit =
+            LOAD_WITHIN + SLOWEST * Duration::from_secs(samples.len() as u64 / u64::from(crate::RATE));
         for _ in 0..2 {
             match timeout(limit, self.try_ask(model, &hear, samples)).await {
                 Ok(Ok(answer)) => return answer.result.map_err(Trouble::Fault),
@@ -81,7 +82,12 @@ impl Process {
             Some(worker) => worker,
             None => self.worker.insert(Worker::start(&self.launch).await?),
         };
-        worker.ask(Ask { id: 0, model: model.to_path_buf(), careful: self.careful, hear: hear.clone() }, samples).await
+        worker
+            .ask(
+                Ask { id: 0, model: model.to_path_buf(), careful: self.careful, hear: hear.clone() },
+                samples,
+            )
+            .await
     }
 
     /// Lets the process end by itself, which frees its memory.
@@ -121,7 +127,9 @@ impl Worker {
         let stdin = child.stdin.take().ok_or_else(gone)?;
         let stdout = BufReader::new(child.stdout.take().ok_or_else(gone)?);
         let mut worker = Self { child, stdin, stdout, asked: 0 };
-        timeout(HELLO_WITHIN, worker.wait_for_hello()).await.map_err(|_| io::Error::from(ErrorKind::TimedOut))??;
+        timeout(HELLO_WITHIN, worker.wait_for_hello())
+            .await
+            .map_err(|_| io::Error::from(ErrorKind::TimedOut))??;
         Ok(worker)
     }
 
@@ -220,9 +228,15 @@ pub(super) mod tests {
     #[tokio::test]
     async fn one_crash_goes_unnoticed_and_two_are_reported() {
         let mut process = Process::new(fake_launch());
-        assert_eq!(process.ask(Path::new("crashes-once"), hear(), &[0.0; 9]).await.unwrap().text, "9 samples, Talx");
+        assert_eq!(
+            process.ask(Path::new("crashes-once"), hear(), &[0.0; 9]).await.unwrap().text,
+            "9 samples, Talx"
+        );
         assert_eq!(process.ask(Path::new("crashes"), hear(), &[0.0; 9]).await, Err(Trouble::Crashed));
-        assert_eq!(process.ask(Path::new("broken"), hear(), &[0.0; 9]).await, Err(Trouble::Fault(Fault::BrokenModel)));
+        assert_eq!(
+            process.ask(Path::new("broken"), hear(), &[0.0; 9]).await,
+            Err(Trouble::Fault(Fault::BrokenModel))
+        );
         assert!(process.ask(Path::new("good"), hear(), &[0.0; 9]).await.is_ok());
     }
 
@@ -238,7 +252,11 @@ pub(super) mod tests {
 
     #[tokio::test]
     async fn the_wrong_program_is_not_mistaken_for_an_engine() {
-        let mut process = Process::new(Launch { program: "/bin/echo".into(), arguments: vec!["hi".into()], ..Default::default() });
+        let mut process = Process::new(Launch {
+            program: "/bin/echo".into(),
+            arguments: vec!["hi".into()],
+            ..Default::default()
+        });
         assert_eq!(process.ask(Path::new("good"), None, &[]).await, Err(Trouble::Crashed));
     }
 }

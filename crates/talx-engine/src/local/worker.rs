@@ -51,7 +51,8 @@ pub(super) fn serve(ears: &mut impl Ears) -> io::Result<()> {
     })?;
 
     for (ask, samples) in questions {
-        let result = catch_unwind(AssertUnwindSafe(|| answer(ears, &ask, &samples))).unwrap_or(Err(Fault::Failed));
+        let result =
+            catch_unwind(AssertUnwindSafe(|| answer(ears, &ask, &samples))).unwrap_or(Err(Fault::Failed));
         write_answer(&mut answers, &Answer { id: ask.id, result })?;
     }
     Ok(())
@@ -120,9 +121,12 @@ impl Ears for Engine {
         // First the old one out: two models at once may not fit.
         self.loaded = None;
         let backend = if careful { Backend::Cpu } else { Backend::Auto };
-        let model = Model::load_with(path, &ModelOptions { backend, ..Default::default() }).map_err(fault_of_load)?;
+        let model =
+            Model::load_with(path, &ModelOptions { backend, ..Default::default() }).map_err(fault_of_load)?;
         let threads = num_cpus::get_physical().clamp(1, MOST_THREADS) as i32;
-        let session = model.session_with(&SessionOptions { n_threads: threads, ..Default::default() }).map_err(fault_of_load)?;
+        let session = model
+            .session_with(&SessionOptions { n_threads: threads, ..Default::default() })
+            .map_err(fault_of_load)?;
         self.loaded = Some(Loaded {
             path: path.to_path_buf(),
             careful,
@@ -142,7 +146,9 @@ impl Ears for Engine {
             ..Default::default()
         };
         match loaded.session.run(samples, &options) {
-            Ok(heard) => Ok((without_tags(&heard.text), heard.language.filter(|language| !language.is_empty()))),
+            Ok(heard) => {
+                Ok((without_tags(&heard.text), heard.language.filter(|language| !language.is_empty())))
+            }
             // The graphics card is in an unknown state. Only a new process helps, and the app
             // starts one when this one ends.
             Err(error) if error.kind() == ErrorKind::Backend => std::process::abort(),
@@ -192,7 +198,13 @@ mod tests {
     #[test]
     fn languages_match_however_the_model_spells_them() {
         let known = ["en-US", "en-GB", "hi-IN", "de"].map(String::from);
-        for (wanted, expected) in [("en-GB", Some("en-GB")), ("en", Some("en-US")), ("hi", Some("hi-IN")), ("de-CH", Some("de")), ("xx", None)] {
+        for (wanted, expected) in [
+            ("en-GB", Some("en-GB")),
+            ("en", Some("en-US")),
+            ("hi", Some("hi-IN")),
+            ("de-CH", Some("de")),
+            ("xx", None),
+        ] {
             assert_eq!(known_language(wanted, &known).as_deref(), expected, "{wanted}");
         }
     }

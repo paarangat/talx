@@ -12,12 +12,25 @@ use crate::language;
 use crate::text::{fold, kind_of, pieces, words, Kind};
 use crate::{Change, ChangeReason, Mark, MarkKind};
 use std::collections::HashMap;
+use unicode_segmentation::UnicodeSegmentation;
 
 /// How many examples one line of "what changed" shows.
 const EXAMPLES: usize = 5;
 
 /// Word-level comparison. Neighbouring removals and additions become one change.
 pub fn compare(heard: &str, written: &str) -> (Vec<Mark>, Vec<Change>) {
+    compare_knowing(heard, written, &[])
+}
+
+/// Like [`compare`], for a text that went through the rules first: what they did by name (your
+/// dictionary, your snippets, your commands) keeps its reason.
+pub fn compare_knowing(heard: &str, written: &str, known: &[Change]) -> (Vec<Mark>, Vec<Change>) {
+    let by_name: Vec<&Change> = known
+        .iter()
+        .filter(|c| {
+            matches!(c.reason, ChangeReason::Dictionary | ChangeReason::Snippet | ChangeReason::Command)
+        })
+        .collect();
     let old: Vec<&str> = pieces(heard).map(|p| p.0).collect();
     let new: Vec<&str> = pieces(written).map(|p| p.0).collect();
     let mut runs = Vec::new();
@@ -26,7 +39,14 @@ pub fn compare(heard: &str, written: &str) -> (Vec<Mark>, Vec<Change>) {
     for (a, b) in diff::regions(&old, &new) {
         runs.push(Run::same(old[at..a.start].concat()));
         let (before, after) = (old[a.clone()].concat(), new[b].concat());
-        edits.push(reason_for(&before, &after, words(&old[a.start.saturating_sub(4)..a.start].concat()).last()));
+        let same = |c: &&&Change| {
+            !c.before.is_empty()
+                && fold(&before).contains(&fold(&c.before))
+                && (c.after == "↵" && after.contains('\n') || after.contains(&c.after))
+        };
+        let reason = by_name.iter().find(same).map(|c| c.reason);
+        let previous = words(&old[a.start.saturating_sub(4)..a.start].concat());
+        edits.push(reason.unwrap_or_else(|| reason_for(&before, &after, previous.last())));
         let edit = edits.len() as u32;
         runs.push(Run { kind: MarkKind::Removed, text: before, edit });
         runs.push(Run { kind: MarkKind::Added, text: after, edit });
@@ -115,8 +135,11 @@ pub(crate) fn settle(runs: Vec<Run>, reasons: &[ChangeReason]) -> (Vec<Mark>, Ve
         let reason = reasons[edit];
         let (before, after) = example(reason, before, after);
         let shared = matches!(reason, ChangeReason::Filler | ChangeReason::Repeat | ChangeReason::Capitals);
-        let key =
-            if shared { (reason, String::new(), String::new()) } else { (reason, fold(&before), fold(&after)) };
+        let key = if shared {
+            (reason, String::new(), String::new())
+        } else {
+            (reason, fold(&before), fold(&after))
+        };
         let line = *lines.entry(key).or_insert_with(|| {
             let id = changes.len() as u32 + 1;
             changes.push(Change { id, reason, before: String::new(), after: String::new(), count: 0 });
@@ -159,17 +182,23 @@ fn push(out: &mut Vec<Mark>, mark: Mark) {
 
 /// What one edit looks like in the list: without the blanks and commas that went with it.
 fn example(reason: ChangeReason, before: &str, after: &str) -> (String, String) {
-    let bare = |s: &str| s.trim_matches(|c: char| c.is_whitespace() || ",;…".contains(c)).to_string();
-    let written = |s: &str| if s.contains('\n') && s.trim().is_empty() { "↵".to_string() } else { s.trim().to_string() };
+    let bare = |s: &str| s.trim_matches(|c: char| c.is_whitespace() || ",;….".contains(c)).to_string();
+    let written = |s: &str| {
+        if s.contains('\n') && s.trim().is_empty() {
+            "↵".to_string()
+        } else {
+            s.trim().to_string()
+        }
+    };
     match reason {
+        // "Um, let's" → "Let's" is about "Um"; the capital only moved along.
         ChangeReason::Filler => {
-            // "Um, let's" → "Let's" is about "Um"; the capital only moved along.
-            let mut left = bare(before);
-            let tail = bare(after);
-            if !tail.is_empty() && fold(&left).ends_with(&fold(&tail)) {
-                left.truncate(left.len() - tail.len());
-            }
+            let left = without_shared_end(before, after).0;
             (left.trim_matches(|c: char| !c.is_alphanumeric()).to_string(), String::new())
+        }
+        ChangeReason::Command => {
+            let (before, after) = without_shared_end(before, after);
+            (bare(before), written(after))
         }
         ChangeReason::Repeat if after.trim().is_empty() && !before.trim().ends_with(['-', '–', '—']) => {
             let said = bare(before);
@@ -183,14 +212,37 @@ fn example(reason: ChangeReason, before: &str, after: &str) -> (String, String) 
                 .collect::<String>();
             (format!("{once} {said}"), once)
         }
-        ChangeReason::Repeat | ChangeReason::Command => (bare(before), written(after)),
+        ChangeReason::Repeat => (bare(before), written(after)),
         _ => (before.trim().to_string(), written(after)),
     }
 }
 
+/// Cuts the last word off both when it is the same one.
+fn without_shared_end<'a>(before: &'a str, after: &'a str) -> (&'a str, &'a str) {
+    let last = |s: &'a str| s.split_word_bound_indices().rfind(|(_, p)| kind_of(p) == Kind::Word);
+    match (last(before), last(after)) {
+        (Some((i, a)), Some((k, b))) if fold(a) == fold(b) => (&before[..i], &after[..k]),
+        _ => (before, after),
+    }
+}
+
 /// Words people say when they change their mind, seen in what was removed.
-const SECOND_THOUGHTS: &[&str] =
-    &["no", "sorry", "actually", "rather", "wait", "mean", "scratch", "correction", "instead", "nein", "perdón", "pardon", "non", "nee"];
+pub(crate) const SECOND_THOUGHTS: &[&str] = &[
+    "no",
+    "sorry",
+    "actually",
+    "rather",
+    "wait",
+    "mean",
+    "scratch",
+    "correction",
+    "instead",
+    "nein",
+    "perdón",
+    "pardon",
+    "non",
+    "nee",
+];
 
 /// Guesses why a writing model made a change. `previous` is the word before it.
 pub(crate) fn reason_for(before: &str, after: &str, previous: Option<&String>) -> ChangeReason {
@@ -214,11 +266,6 @@ pub(crate) fn reason_for(before: &str, after: &str, previous: Option<&String>) -
         return ChangeReason::Number;
     }
     ChangeReason::Wording
-}
-
-/// True when a run carries no word and no sign.
-pub(crate) fn is_blank(text: &str) -> bool {
-    text.is_empty() || kind_of(text) == Kind::Space
 }
 
 #[cfg(test)]
@@ -262,8 +309,29 @@ mod tests {
     #[test]
     fn made_up_texts_round_trip() {
         const BITS: &[&str] = &[
-            "the", "The", " ", " ", " ", "  ", "um", ", ", ". ", "नमस्ते", "世界", "你好", "👩‍👩‍👧", "e\u{301}", "\n", "\n\n", "مرحبا",
-            "12%", "don't", "-", "a@b.co", "…", "I",
+            "the",
+            "The",
+            " ",
+            " ",
+            " ",
+            "  ",
+            "um",
+            ", ",
+            ". ",
+            "नमस्ते",
+            "世界",
+            "你好",
+            "👩‍👩‍👧",
+            "e\u{301}",
+            "\n",
+            "\n\n",
+            "مرحبا",
+            "12%",
+            "don't",
+            "-",
+            "a@b.co",
+            "…",
+            "I",
         ];
         let mut dice = Dice(0x7A1C_0001);
         for _ in 0..3_000 {
@@ -284,7 +352,8 @@ mod tests {
     #[test]
     fn long_and_unlike_texts_round_trip() {
         let mut dice = Dice(99);
-        let text = |dice: &mut Dice, n: usize| (0..n).map(|_| format!("w{} ", dice.roll(3000))).collect::<String>();
+        let text =
+            |dice: &mut Dice, n: usize| (0..n).map(|_| format!("w{} ", dice.roll(3000))).collect::<String>();
         let (a, b) = (text(&mut dice, 2500), text(&mut dice, 2500));
         holds(&a, &b);
         holds("", "x");
@@ -294,7 +363,8 @@ mod tests {
 
     #[test]
     fn neighbours_become_one_readable_change() {
-        let (marks, changes) = compare("can you ask daniel no sorry ilya to call", "can you ask Ilya to call");
+        let (marks, changes) =
+            compare("can you ask daniel no sorry ilya to call", "can you ask Ilya to call");
         assert_eq!(changes.len(), 1);
         assert_eq!(changes[0].reason, ChangeReason::Correction);
         assert_eq!((changes[0].before.as_str(), changes[0].after.as_str()), ("daniel no sorry ilya", "Ilya"));

@@ -31,18 +31,30 @@ pub(super) fn forget_warm() {
 pub(super) fn explain(kind: ErrorKind, name: &str) -> Problem {
     let name = if name.is_empty() { "The microphone" } else { name };
     match kind {
-        ErrorKind::PermissionDenied => {
-            problem(ProblemKind::MicrophoneDenied, "Talx is not allowed to use the microphone. Allow it in the privacy settings of your computer.")
-        }
-        ErrorKind::DeviceUnavailable => problem(ProblemKind::MicrophoneMissing, "No microphone found. Plug one in, or pick another one in the settings."),
-        ErrorKind::DeviceBusy => {
-            problem(ProblemKind::MicrophoneMissing, format!("{name} is being used by another app. Close that app, or pick another microphone."))
-        }
-        ErrorKind::DeviceLost => problem(ProblemKind::MicrophoneMissing, format!("{name} was disconnected. What you said until then is safe.")),
-        ErrorKind::NoAudio | ErrorKind::OpenTimedOut => {
-            problem(ProblemKind::MicrophoneSilent, format!("{name} does not answer. Unplug it and plug it in again, or pick another one."))
-        }
-        _ => problem(ProblemKind::MicrophoneMissing, format!("{name} stopped working. What you said until then is safe.")),
+        ErrorKind::PermissionDenied => problem(
+            ProblemKind::MicrophoneDenied,
+            "Talx is not allowed to use the microphone. Allow it in the privacy settings of your computer.",
+        ),
+        ErrorKind::DeviceUnavailable => problem(
+            ProblemKind::MicrophoneMissing,
+            "No microphone found. Plug one in, or pick another one in the settings.",
+        ),
+        ErrorKind::DeviceBusy => problem(
+            ProblemKind::MicrophoneMissing,
+            format!("{name} is being used by another app. Close that app, or pick another microphone."),
+        ),
+        ErrorKind::DeviceLost => problem(
+            ProblemKind::MicrophoneMissing,
+            format!("{name} was disconnected. What you said until then is safe."),
+        ),
+        ErrorKind::NoAudio | ErrorKind::OpenTimedOut => problem(
+            ProblemKind::MicrophoneSilent,
+            format!("{name} does not answer. Unplug it and plug it in again, or pick another one."),
+        ),
+        _ => problem(
+            ProblemKind::MicrophoneMissing,
+            format!("{name} stopped working. What you said until then is safe."),
+        ),
     }
 }
 
@@ -76,13 +88,15 @@ struct Wanted {
 
 impl Source {
     pub fn system(capture: &CaptureSettings) -> Self {
-        let wanted = Wanted { microphone: capture.microphone.clone(), avoid_bluetooth: capture.avoid_bluetooth };
+        let wanted =
+            Wanted { microphone: capture.microphone.clone(), avoid_bluetooth: capture.avoid_bluetooth };
         let capture = capture.clone();
         let open = move |on_failure: OnFailure| {
             let all = microphones();
             let chosen = choose(&capture, &all);
             // Without a list, the system's default is still worth a try.
-            let config = RecorderConfig { device: chosen.map(|mic| mic.id.clone()), ..RecorderConfig::speech() };
+            let config =
+                RecorderConfig { device: chosen.map(|mic| mic.id.clone()), ..RecorderConfig::speech() };
             let recorder = Recorder::open_with_failure_handler(config, on_failure)?;
             let name = chosen.map_or_else(|| recorder.info().device.name.clone(), |mic| mic.name.clone());
             Ok((recorder, name))
@@ -96,7 +110,11 @@ impl Source {
             let recorder = mic.open(RecorderConfig::speech(), Some(on_failure), Duration::from_secs(2))?;
             Ok((recorder, "Fake".to_string()))
         };
-        Self { wanted: Wanted { microphone: None, avoid_bluetooth: false }, open: Arc::new(open), warm: Arc::new(Warm::new(keep_warm)) }
+        Self {
+            wanted: Wanted { microphone: None, avoid_bluetooth: false },
+            open: Arc::new(open),
+            warm: Arc::new(Warm::new(keep_warm)),
+        }
     }
 
     pub fn take_warm(&self) -> Option<Mic> {

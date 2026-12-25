@@ -32,16 +32,25 @@ pub async fn install(app: &AppHandle) -> Result<(), Problem> {
     };
     let bytes = update.download(|_, _| {}, || {}).await.map_err(|e| {
         log::warn!("update not downloaded: {e}");
-        problem(ProblemKind::Offline, "The new version did not arrive completely. Check your internet connection and try again.")
+        problem(
+            ProblemKind::Offline,
+            "The new version did not arrive completely. Check your internet connection and try again.",
+        )
     })?;
     // Asked after the download, which can take minutes.
     let phase = app.state::<Arc<Talx>>().session.state().phase;
     if crate::records(phase) || crate::works(phase) {
-        return Err(problem(ProblemKind::Unknown, "Talx is still listening. Finish talking first, then update."));
+        return Err(problem(
+            ProblemKind::Unknown,
+            "Talx is still listening. Finish talking first, then update.",
+        ));
     }
     update.install(bytes).map_err(|e| {
         log::error!("update not installed: {e}");
-        problem(ProblemKind::Unknown, "The new version could not be installed. Download it from the Talx releases page instead.")
+        problem(
+            ProblemKind::Unknown,
+            "The new version could not be installed. Download it from the Talx releases page instead.",
+        )
     })?;
     app.restart()
 }

@@ -25,11 +25,17 @@ pub struct Job<'a> {
 /// Runs the rules, then the writing model when the strength asks for one. Always returns text:
 /// without a usable answer the rules have the last word. `before_model` is called when the slow
 /// part begins.
-pub async fn tidy(world: &dyn World, store: &Store, job: Job<'_>, before_model: impl FnOnce() + Send) -> Tidied {
+pub async fn tidy(
+    world: &dyn World,
+    store: &Store,
+    job: Job<'_>,
+    before_model: impl FnOnce() + Send,
+) -> Tidied {
     let words = store.words().unwrap_or_default();
     let snippets = store.snippets().unwrap_or_default();
     // Only looked at when a snippet can use it: the clipboard is none of our business otherwise.
-    let clipboard = snippets.iter().any(|s| s.write.contains("{clipboard}")).then(|| world.clipboard()).flatten();
+    let clipboard =
+        snippets.iter().any(|s| s.write.contains("{clipboard}")).then(|| world.clipboard()).flatten();
     let cx = Context {
         strength: job.strength,
         style: job.style,
@@ -40,7 +46,7 @@ pub async fn tidy(world: &dyn World, store: &Store, job: Job<'_>, before_model: 
         clipboard: clipboard.as_deref(),
     };
     let rules = cleanup::clean(job.heard, &cx);
-    if !matches!(job.strength, Strength::Medium | Strength::Strong) || rules.text.trim().is_empty() {
+    if !matches!(job.strength, Strength::Medium | Strength::Strong) || !rules.has_own_words() {
         return Tidied { cleaned: rules, guard: None };
     }
     let writing = &job.settings.writing;
@@ -66,7 +72,11 @@ pub async fn tidy(world: &dyn World, store: &Store, job: Job<'_>, before_model: 
 
 /// The writing model's answer without its small talk. Never waits forever: somebody is looking
 /// at an empty text field.
-pub async fn ask(world: &dyn World, writing: &WritingSettings, prompt: &prompt::Prompt) -> Result<String, Problem> {
+pub async fn ask(
+    world: &dyn World,
+    writing: &WritingSettings,
+    prompt: &prompt::Prompt,
+) -> Result<String, Problem> {
     use ProviderId::*;
     let own_computer = matches!(writing.provider, Some(Ollama | LmStudio | LlamaServer | Custom));
     let limit = Duration::from_secs(if own_computer { 90 } else { 30 });
@@ -122,7 +132,13 @@ fn needs_space(before: &str, after: &str) -> bool {
 }
 
 /// Fills in what the engine and the rules found out.
-pub fn fill(row: &mut DictationDetail, whole: Piece, engine: &Transcript, place: Place, guard: Option<String>) {
+pub fn fill(
+    row: &mut DictationDetail,
+    whole: Piece,
+    engine: &Transcript,
+    place: Place,
+    guard: Option<String>,
+) {
     let d = &mut row.dictation;
     d.raw = whole.heard;
     d.words = cleanup::count_words(&whole.cleaned.text);
@@ -168,15 +184,24 @@ mod tests {
             after: String::new(),
             count: 1,
         }];
-        Piece { heard: heard.into(), cleaned: Cleaned { text: text.into(), marks, changes, ..Cleaned::default() } }
+        Piece {
+            heard: heard.into(),
+            cleaned: Cleaned { text: text.into(), marks, changes, ..Cleaned::default() },
+        }
     }
 
     #[test]
     fn joined_pieces_keep_their_marks_apart() {
-        let whole = join(&[piece("um hello", "Hello."), piece("um next", "Next."), piece("um line", "\nLine.")]);
+        let whole =
+            join(&[piece("um hello", "Hello."), piece("um next", "Next."), piece("um line", "\nLine.")]);
         assert_eq!(whole.cleaned.text, "Hello. Next.\nLine.");
-        let written: String =
-            whole.cleaned.marks.iter().filter(|m| m.kind != MarkKind::Removed).map(|m| m.text.as_str()).collect();
+        let written: String = whole
+            .cleaned
+            .marks
+            .iter()
+            .filter(|m| m.kind != MarkKind::Removed)
+            .map(|m| m.text.as_str())
+            .collect();
         assert_eq!(written, whole.cleaned.text, "the marks must add up to the text");
         let ids: Vec<_> = whole.cleaned.changes.iter().map(|c| c.id).collect();
         assert_eq!(ids, [0, 1, 2], "putting one change back must not touch another piece");

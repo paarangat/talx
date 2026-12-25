@@ -163,7 +163,8 @@ impl Store {
     }
 
     pub fn restore_note(&self, id: &str) -> Result<()> {
-        let sql = "UPDATE notes SET deleted_at = NULL WHERE id = ?1 AND (deleted_at IS NULL OR deleted_at > ?2)";
+        let sql =
+            "UPDATE notes SET deleted_at = NULL WHERE id = ?1 AND (deleted_at IS NULL OR deleted_at > ?2)";
         changed_one(self.lock().execute(sql, params![id, now_ms() - UNDO_WINDOW_MS])?)
     }
 
@@ -171,7 +172,9 @@ impl Store {
     pub fn add_note_recording(&self, note_id: &str, r: &NoteRecording) -> Result<()> {
         let mut conn = self.lock();
         let tx = conn.transaction()?;
-        changed_one(tx.execute("UPDATE notes SET updated_at = ?2 WHERE id = ?1", params![note_id, now_ms()])?)?;
+        changed_one(
+            tx.execute("UPDATE notes SET updated_at = ?2 WHERE id = ?1", params![note_id, now_ms()])?,
+        )?;
         add_recording(&tx, note_id, r)?;
         tx.commit()?;
         Ok(())

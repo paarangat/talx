@@ -27,8 +27,9 @@ fn word(r: &Row) -> rusqlite::Result<Word> {
 }
 
 pub fn all(conn: &Connection) -> Result<Vec<Word>> {
-    let mut select =
-        conn.prepare_cached("SELECT id, word, heard, learned, uses, created_at FROM words ORDER BY word COLLATE NOCASE, id")?;
+    let mut select = conn.prepare_cached(
+        "SELECT id, word, heard, learned, uses, created_at FROM words ORDER BY word COLLATE NOCASE, id",
+    )?;
     let words = select.query_map([], word)?.collect::<rusqlite::Result<_>>()?;
     Ok(words)
 }
@@ -51,7 +52,11 @@ fn add_heard(to: &mut Word, more: &[String]) -> bool {
     for variant in more {
         let variant = variant.split_whitespace().collect::<Vec<_>>().join(" ");
         let known = |v: &String| fold(v) == fold(&variant);
-        if !variant.is_empty() && variant.chars().count() <= LONGEST && fold(&variant) != fold(&to.word) && !to.heard.iter().any(known) {
+        if !variant.is_empty()
+            && variant.chars().count() <= LONGEST
+            && fold(&variant) != fold(&to.word)
+            && !to.heard.iter().any(known)
+        {
             to.heard.push(variant);
         }
     }
@@ -66,7 +71,9 @@ fn save(conn: &Connection, w: &Word) -> Result<Word> {
         return Err(StoreError::Invalid("Type the word as it should be written.".into()));
     }
     if spelling.chars().count() > LONGEST {
-        return Err(StoreError::Invalid(format!("Keep it under {LONGEST} characters. Longer texts work better as a snippet.")));
+        return Err(StoreError::Invalid(format!(
+            "Keep it under {LONGEST} characters. Longer texts work better as a snippet."
+        )));
     }
     let existing = all(conn)?;
     let mut new = Word { word: spelling, heard: vec![], ..w.clone() };
@@ -109,7 +116,9 @@ fn save(conn: &Connection, w: &Word) -> Result<Word> {
 pub fn merge(conn: &Connection, w: &Word) -> Result<bool> {
     let existing = all(conn)?;
     let mut fresh = w.clone();
-    fresh.heard.retain(|h| !existing.iter().any(|o| fold(&o.word) != fold(&w.word) && o.heard.iter().any(|x| fold(x) == fold(h))));
+    fresh.heard.retain(|h| {
+        !existing.iter().any(|o| fold(&o.word) != fold(&w.word) && o.heard.iter().any(|x| fold(x) == fold(h)))
+    });
     if let Some(twin) = existing.iter().find(|o| fold(&o.word) == fold(&w.word)) {
         let mut twin = twin.clone();
         let more = add_heard(&mut twin, &fresh.heard);
@@ -134,8 +143,10 @@ pub fn merge(conn: &Connection, w: &Word) -> Result<bool> {
 /// then the correction, and no header. A header settles it; without one the column with the
 /// capitals is the correct spelling, since engines write unknown names in lower case.
 fn in_talx_order(mut rows: Vec<Vec<String>>) -> Vec<Vec<String>> {
-    const WORD: &[&str] = &["word", "words", "term", "phrase", "correct", "correction", "to", "replacement", "spelling"];
-    const HEARD: &[&str] = &["heard", "misspelling", "misspelled", "from", "wrong", "original", "sounds like"];
+    const WORD: &[&str] =
+        &["word", "words", "term", "phrase", "correct", "correction", "to", "replacement", "spelling"];
+    const HEARD: &[&str] =
+        &["heard", "misspelling", "misspelled", "from", "wrong", "original", "sounds like"];
     let name = |row: &Vec<String>, at: usize| row.get(at).map(|f| f.to_lowercase()).unwrap_or_default();
     let Some(first) = rows.first() else { return rows };
     let (a, b) = (name(first, 0), name(first, 1));
@@ -159,7 +170,9 @@ fn in_talx_order(mut rows: Vec<Vec<String>>) -> Vec<Vec<String>> {
         lead >= 0
     };
     if heard_first {
-        rows.iter_mut().filter(|r| r.len() == 2 && !r[1].is_empty()).for_each(|r| r.swap(0, 1));
+        rows.iter_mut()
+            .filter(|r| r.len() == 2 && r.iter().all(|f| !f.is_empty()))
+            .for_each(|r| r.swap(0, 1));
     }
     rows
 }
@@ -214,7 +227,9 @@ impl Store {
     pub fn export_words(&self) -> Result<String> {
         let mut out = TALX_HEADER.to_string();
         for w in self.words()? {
-            out.push_str(&csv::line(std::iter::once(w.word.as_str()).chain(w.heard.iter().map(String::as_str))));
+            out.push_str(&csv::line(
+                std::iter::once(w.word.as_str()).chain(w.heard.iter().map(String::as_str)),
+            ));
         }
         Ok(out)
     }

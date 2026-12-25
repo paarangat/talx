@@ -161,8 +161,20 @@ fn erase(talx: &Arc<Talx>) -> Answer<()> {
     }
     use ProviderId::*;
     for provider in [
-        Groq, Openai, Deepgram, Elevenlabs, Assemblyai, Soniox, Mistral, Gemini, Anthropic, Openrouter, Ollama, LmStudio,
-        LlamaServer, Custom,
+        Groq,
+        Openai,
+        Deepgram,
+        Elevenlabs,
+        Assemblyai,
+        Soniox,
+        Mistral,
+        Gemini,
+        Anthropic,
+        Openrouter,
+        Ollama,
+        LmStudio,
+        LlamaServer,
+        Custom,
     ] {
         if talx.engine.keys().has(provider) {
             left_over |= talx.engine.keys().delete(provider).is_err();

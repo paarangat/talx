@@ -67,7 +67,11 @@ fn old_database(dir: &Path) {
         ("b", 1_760_000_100_000, "naïve café plan", ""),
         ("c", 1_760_100_000_000, "नमस्ते दुनिया", "नमस्ते दुनिया"),
     ] {
-        old.execute("INSERT INTO transcriptions VALUES (?1, ?2, ?3, ?4, 4, 3)", params![id, at, heard, written]).unwrap();
+        old.execute(
+            "INSERT INTO transcriptions VALUES (?1, ?2, ?3, ?4, 4, 3)",
+            params![id, at, heard, written],
+        )
+        .unwrap();
     }
     for (key, value) in [
         ("talx:language", "hi"),
@@ -121,14 +125,20 @@ fn an_old_database_moves_in_with_everything() {
     assert_eq!(find(&store, "").len(), 3);
     let mut keys: Vec<_> = store.old_keys().unwrap().into_iter().map(|k| (k.provider, k.key)).collect();
     keys.sort_by(|a, b| a.1.cmp(&b.1));
-    assert_eq!(keys, [(ProviderId::Groq, "gsk_speech_secret".into()), (ProviderId::Openai, "sk-openai-secret".into())]);
+    assert_eq!(
+        keys,
+        [(ProviderId::Groq, "gsk_speech_secret".into()), (ProviderId::Openai, "sk-openai-secret".into())]
+    );
     store.forget_old_keys().unwrap();
     assert!(store.old_keys().unwrap().is_empty());
     for secret in ["gsk_speech_secret", "gsk_writing_secret", "sk-openai-secret"] {
         assert_eq!(folder_contains(dir.path(), secret), Vec::<String>::new(), "{secret}");
     }
     let backup = Connection::open(dir.path().join("talx.db.before-1.0")).unwrap();
-    assert_eq!(backup.query_row("SELECT count(*) FROM transcriptions", [], |r| r.get::<_, i64>(0)).unwrap(), 3);
+    assert_eq!(
+        backup.query_row("SELECT count(*) FROM transcriptions", [], |r| r.get::<_, i64>(0)).unwrap(),
+        3
+    );
 }
 
 #[test]
@@ -137,7 +147,14 @@ fn erasing_leaves_nothing_in_any_file() {
     old_database(dir.path());
     let store = Store::open(dir.path()).unwrap();
     for n in 0..200 {
-        store.put_dictation(&said(&format!("d{n}"), now_ms(), "the xylophonesecret thing", "The xylophonesecret thing")).unwrap();
+        store
+            .put_dictation(&said(
+                &format!("d{n}"),
+                now_ms(),
+                "the xylophonesecret thing",
+                "The xylophonesecret thing",
+            ))
+            .unwrap();
     }
     store.create_note("xylophonesecret", "{}", "about xylophonesecret").unwrap();
     store.save_word(&words::blank("Xylophonesecret")).unwrap();
@@ -150,7 +167,11 @@ fn erasing_leaves_nothing_in_any_file() {
     for word in ["ylophonesecret", "invoice", "gsk_", "Priya"] {
         assert_eq!(folder_contains(dir.path(), word), Vec::<String>::new(), "{word}");
     }
-    assert!(find(&store, "").is_empty() && store.notes("").unwrap().is_empty() && store.words().unwrap().is_empty());
+    assert!(
+        find(&store, "").is_empty()
+            && store.notes("").unwrap().is_empty()
+            && store.words().unwrap().is_empty()
+    );
     assert_eq!(store.stats(40).unwrap().total_words, 0);
     assert_eq!(store.styles().unwrap().len(), 4);
     assert_eq!(store.settings().general.typing_wpm, 55);
@@ -164,7 +185,14 @@ fn a_damaged_file_is_moved_aside_and_what_is_readable_carried_over() {
     let path = dir.path().join(FILE);
     let store = Store::open(dir.path()).unwrap();
     for n in 0..400 {
-        store.put_dictation(&said(&format!("d{n}"), n * DAY, &format!("number {n} {}", "and so on ".repeat(40)), "kept")).unwrap();
+        store
+            .put_dictation(&said(
+                &format!("d{n}"),
+                n * DAY,
+                &format!("number {n} {}", "and so on ".repeat(40)),
+                "kept",
+            ))
+            .unwrap();
     }
     store.save_word(&words::blank("Priya")).unwrap();
     legacy::empty_log(&store.lock()).unwrap();
@@ -226,7 +254,8 @@ fn search_finds_what_people_type() {
         ("bectl", vec!["kube"]),
         ("before NOT noon", vec![]),
         ("\"", vec![]),
-        ("kubectl\" OR *", vec!["kube"]),
+        ("kubectl\" OR *", vec![]),
+        ("kubectl\" *", vec!["kube"]),
         ("100%_", vec![]),
         ("  ", vec!["kube", "decomposed", "arabic", "thai", "japanese", "chinese", "hindi", "cafe"]),
     ] {
@@ -244,7 +273,11 @@ fn deleting_can_be_undone_for_ten_minutes_and_days_keep_their_words() {
         store.put_dictation(&said(id, now, "one two three", "one two three")).unwrap();
     }
     store.delete_dictations(&["a".into(), "b".into()]).unwrap();
-    assert!(find(&store, "").is_empty() && find(&store, "two").is_empty() && store.last_dictation().unwrap().is_none());
+    assert!(
+        find(&store, "").is_empty()
+            && find(&store, "two").is_empty()
+            && store.last_dictation().unwrap().is_none()
+    );
     assert_eq!(store.sweep(&KEEP(), now + 5 * 60_000).unwrap(), Vec::<String>::new());
     store.restore_dictations(&["a".into()]).unwrap();
     assert_eq!(store.sweep(&KEEP(), now + 11 * 60_000).unwrap(), ["b"]);
@@ -283,7 +316,7 @@ fn retention_never_takes_words_that_were_not_written_yet() {
     };
     put("new", HOUR, DictationStatus::Done);
     put("old", 8 * DAY, DictationStatus::Done);
-    put("failed", HOUR, DictationStatus::Failed);
+    put("failed", 2 * HOUR, DictationStatus::Failed);
     put("failed-old", 2 * DAY, DictationStatus::Failed);
     put("pending-old", 100 * DAY, DictationStatus::Pending);
 
@@ -308,7 +341,8 @@ fn clearing_history_forgets_words_at_once_and_audio_at_the_next_sweep() {
     store.clear_history().unwrap();
     store.restore_dictations(&["a".into()]).unwrap();
     assert!(find(&store, "secret").is_empty() && find(&store, "").is_empty());
-    let left: String = store.lock().query_row("SELECT raw || text FROM dictations", [], |r| r.get(0)).unwrap();
+    let left: String =
+        store.lock().query_row("SELECT raw || text FROM dictations", [], |r| r.get(0)).unwrap();
     assert_eq!(left, "");
     assert_eq!(store.sweep(&KEEP(), now_ms()).unwrap(), ["a"]);
     assert_eq!(store.stats(40).unwrap().total_words, 2);
@@ -319,7 +353,10 @@ fn changes_can_be_put_back_and_edits_suggest_words() {
     let store = Store::open_in_memory().unwrap();
     store.put_dictation(&said("a", now_ms(), "um ask pria about it", "ask pria about it")).unwrap();
     let d = store.put_back("a", 1).unwrap();
-    assert_eq!((d.dictation.text.as_str(), d.dictation.words, d.changes.len()), ("um ask pria about it", 5, 0));
+    assert_eq!(
+        (d.dictation.text.as_str(), d.dictation.words, d.changes.len()),
+        ("um ask pria about it", 5, 0)
+    );
     assert_eq!(store.put_back("a", 1).unwrap(), store.dictation("a").unwrap());
     assert_eq!(store.suggest_word("a").unwrap(), None);
 
@@ -347,7 +384,9 @@ fn notes_and_their_recordings() {
         transcript: "call ana".into(),
     };
     store.add_note_recording(&a.id, &recording).unwrap();
-    store.add_note_recording(&a.id, &NoteRecording { transcript: "Call Ana".into(), ..recording.clone() }).unwrap();
+    store
+        .add_note_recording(&a.id, &NoteRecording { transcript: "Call Ana".into(), ..recording.clone() })
+        .unwrap();
     assert!(matches!(store.add_note_recording("nope", &recording), Err(StoreError::NotFound)));
     // The same recording also exists as a dictation.
     store.put_dictation(&said("r", now_ms(), "call ana", "Call Ana")).unwrap();
@@ -355,11 +394,24 @@ fn notes_and_their_recordings() {
     store.pin_note(&b.id, true).unwrap();
     let list = store.notes("").unwrap();
     assert_eq!(list.iter().map(|n| n.title.as_str()).collect::<Vec<_>>(), ["Ideas", "Plan"]);
-    assert_eq!((list[1].preview.as_str(), list[1].levels.as_slice()), ("Call Ana 1. Buy milk", &[1u8, 2][..]));
+    assert_eq!(
+        (list[1].preview.as_str(), list[1].levels.as_slice()),
+        ("Call Ana 1. Buy milk", &[1u8, 2][..])
+    );
     assert_eq!(store.notes("mil").unwrap().len(), 1);
-    assert_eq!(store.note(&a.id).unwrap().recordings, [NoteRecording { transcript: "Call Ana".into(), ..recording }]);
+    assert_eq!(
+        store.note(&a.id).unwrap().recordings,
+        [NoteRecording { transcript: "Call Ana".into(), ..recording }]
+    );
 
-    let same = store.save_note(&NoteSave { id: a.id.clone(), title: a.title.clone(), doc: a.doc.clone(), markdown: a.markdown.clone() }).unwrap();
+    let same = store
+        .save_note(&NoteSave {
+            id: a.id.clone(),
+            title: a.title.clone(),
+            doc: a.doc.clone(),
+            markdown: a.markdown.clone(),
+        })
+        .unwrap();
     assert_eq!(same.recordings.len(), 1);
 
     store.delete_note(&a.id).unwrap();
@@ -376,9 +428,14 @@ fn notes_and_their_recordings() {
 #[test]
 fn the_same_word_is_one_entry_and_one_sound_leads_to_one_word() {
     let store = Store::open_in_memory().unwrap();
-    let first = store.save_word(&Word { heard: vec!["pria".into(), "PRIA".into(), "priya".into(), " ".into()], ..words::blank("Priya") }).unwrap();
+    let first = store
+        .save_word(&Word {
+            heard: vec!["pria".into(), "PRIA".into(), "priya".into(), " ".into()],
+            ..words::blank("Priya")
+        })
+        .unwrap();
     assert_eq!(first.heard, ["pria"]);
-    store.count_word_uses(&[first.id.clone()]).unwrap();
+    store.count_word_uses(std::slice::from_ref(&first.id)).unwrap();
     let again = store.save_word(&Word { heard: vec!["preeya".into()], ..words::blank("priya") }).unwrap();
     assert_eq!((again.id.as_str(), again.uses, again.word.as_str()), (first.id.as_str(), 1, "priya"));
     assert_eq!(again.heard, ["preeya", "pria"]);
@@ -400,10 +457,18 @@ fn word_lists_from_other_places() {
     };
     for (csv, words, skipped) in [
         // Wispr Flow: misspelling first.
-        ("Whisper Flow,Wispr Flow\nKubernetes\n\"pria\",\"Priya\"\n", vec!["Kubernetes<", "Priya<pria", "Wispr Flow<Whisper Flow"], 0),
+        (
+            "Whisper Flow,Wispr Flow\nKubernetes\n\"pria\",\"Priya\"\n",
+            vec!["Kubernetes<", "Priya<pria", "Wispr Flow<Whisper Flow"],
+            0,
+        ),
         ("\u{feff}Misspelling,Correction\r\nteh,the\r\n", vec!["the<teh"], 0),
         // Talx, with and without its header.
-        ("word,heard\nkubectl,cube control,cube cuttle\nana\n", vec!["ana<", "kubectl<cube control|cube cuttle"], 0),
+        (
+            "word,heard\nkubectl,cube control,cube cuttle\nana\n",
+            vec!["ana<", "kubectl<cube control|cube cuttle"],
+            0,
+        ),
         ("Priya,pria\nIlya,eelya\n", vec!["Ilya<eelya", "Priya<pria"], 0),
         // One word per line, with a double and an empty field.
         ("Soniox\nGroq\ngroq\n\"\"\n,x\n", vec!["Groq<", "Soniox<"], 2),
@@ -422,7 +487,13 @@ fn word_lists_from_other_places() {
 #[test]
 fn snippets_need_something_to_say_and_to_write() {
     let store = Store::open_in_memory().unwrap();
-    let new = |say: &str, write: &str| Snippet { id: String::new(), say: say.into(), write: write.into(), uses: 0, created_at: 0 };
+    let new = |say: &str, write: &str| Snippet {
+        id: String::new(),
+        say: say.into(),
+        write: write.into(),
+        uses: 0,
+        created_at: 0,
+    };
     let saved = store.save_snippet(&new(" my  email ", "a@b.co")).unwrap();
     assert_eq!(saved.say, "my email");
     for bad in [new("My email!", "x"), new("...", "x"), new("sign", " ")] {
@@ -443,8 +514,23 @@ fn an_export_brings_everything_to_another_computer_once() {
     store.delete_dictations(&["gone".into()]).unwrap();
     store.create_note("Plan", "{}", "Call Ana").unwrap();
     store.teach_word("pria", "Priya").unwrap();
-    store.save_style(&Style { id: String::new(), name: "Family".into(), built_in: false, ..store.styles().unwrap()[1].clone() }).unwrap();
-    store.save_snippet(&Snippet { id: String::new(), say: "my email".into(), write: "a@b.co".into(), uses: 0, created_at: 0 }).unwrap();
+    store
+        .save_style(&Style {
+            id: String::new(),
+            name: "Family".into(),
+            built_in: false,
+            ..store.styles().unwrap()[1].clone()
+        })
+        .unwrap();
+    store
+        .save_snippet(&Snippet {
+            id: String::new(),
+            say: "my email".into(),
+            write: "a@b.co".into(),
+            uses: 0,
+            created_at: 0,
+        })
+        .unwrap();
     let mut settings = store.settings();
     settings.general.typing_wpm = 70;
     store.save_settings(&settings).unwrap();

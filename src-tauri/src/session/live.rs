@@ -100,7 +100,11 @@ impl World for LiveWorld {
     ) -> Work<'a, Result<Transcript, Problem>> {
         Box::pin(self.engine.transcribe(samples, request, progress))
     }
-    fn write<'a>(&'a self, writing: &'a WritingSettings, prompt: &'a Prompt) -> Work<'a, Result<String, Problem>> {
+    fn write<'a>(
+        &'a self,
+        writing: &'a WritingSettings,
+        prompt: &'a Prompt,
+    ) -> Work<'a, Result<String, Problem>> {
         Box::pin(self.engine.write(writing, prompt))
     }
 

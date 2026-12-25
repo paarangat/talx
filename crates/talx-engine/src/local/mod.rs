@@ -43,7 +43,11 @@ struct Shared {
 impl Local {
     pub(crate) fn new(config: &EngineConfig, on_model: Arc<dyn Fn(LocalModel) + Send + Sync>) -> Self {
         let folder = config.data_dir.join("models");
-        let launch = Launch { program: config.worker_exe.clone(), arguments: vec![WORKER_FLAG.into()], environment: Vec::new() };
+        let launch = Launch {
+            program: config.worker_exe.clone(),
+            arguments: vec![WORKER_FLAG.into()],
+            environment: Vec::new(),
+        };
         Self::with(Store::new(folder, catalog::HOST.into(), catalog::MODELS.to_vec(), on_model), launch)
     }
 
@@ -78,7 +82,12 @@ impl Local {
         // The engine may still have the file open.
         match self.shared.process.try_lock() {
             Ok(mut process) => process.kill(),
-            Err(_) => return Err(problem(ProblemKind::Unknown, "Talx is using this model right now. Try again when it is done.")),
+            Err(_) => {
+                return Err(problem(
+                    ProblemKind::Unknown,
+                    "Talx is using this model right now. Try again when it is done.",
+                ))
+            }
         }
         self.shared.store.delete(id)
     }
@@ -124,7 +133,13 @@ impl Local {
     }
 
     /// The words as the model gives them. At most about 30 seconds of sound, with speech in it.
-    pub(crate) async fn transcribe(&self, model: &str, samples: Arc<Vec<f32>>, language: Option<&str>, vocabulary: &[String]) -> Result<Transcript> {
+    pub(crate) async fn transcribe(
+        &self,
+        model: &str,
+        samples: Arc<Vec<f32>>,
+        language: Option<&str>,
+        vocabulary: &[String],
+    ) -> Result<Transcript> {
         let engine = self.shared.store.entry(model)?.name.to_string();
         let path = self.shared.store.ready(model)?;
         let _in_use = self.in_use();
@@ -132,7 +147,8 @@ impl Local {
         let count = samples.len();
         // On a task of its own: a question must run to its end even if nobody waits any more.
         let shared = self.shared.clone();
-        let asked = tokio::spawn(async move { shared.process.lock().await.ask(&path, Some(hear), &samples).await });
+        let asked =
+            tokio::spawn(async move { shared.process.lock().await.ask(&path, Some(hear), &samples).await });
         match asked.await {
             Ok(Ok(words)) => {
                 self.shared.store.learn_speed(model, words.seconds, count);
@@ -173,7 +189,8 @@ impl Shared {
                 return;
             };
             let mut process = shared.process.lock().await;
-            let idle = shared.users.load(Ordering::Acquire) == 0 && shared.uses.load(Ordering::Acquire) == this_use;
+            let idle =
+                shared.users.load(Ordering::Acquire) == 0 && shared.uses.load(Ordering::Acquire) == this_use;
             if idle {
                 process.end().await;
             }
@@ -203,7 +220,10 @@ pub(crate) mod tests {
             std::fs::write(folder.join(name), "x").unwrap();
             catalog::Entry { id: name, file: name, bytes: 1, ..catalog::MODELS[0].clone() }
         });
-        Local::with(Store::new(folder.to_path_buf(), String::new(), entries.collect(), Arc::new(|_| {})), fake_launch())
+        Local::with(
+            Store::new(folder.to_path_buf(), String::new(), entries.collect(), Arc::new(|_| {})),
+            fake_launch(),
+        )
     }
 
     async fn running(local: &Local) -> bool {

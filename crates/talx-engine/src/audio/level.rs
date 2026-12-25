@@ -50,7 +50,8 @@ mod tests {
     #[test]
     fn levels_rise_with_loudness_and_agree_with_the_live_ones() {
         let tone = |volume: f32| (0..8000).map(move |i| volume * (i as f32 * 0.17).sin()).collect::<Vec<_>>();
-        let [silence, whisper, speech, shout] = [0.0, 0.004, 0.08, 1.0].map(|volume| levels_of(&tone(volume))[3]);
+        let [silence, whisper, speech, shout] =
+            [0.0, 0.004, 0.08, 1.0].map(|volume| levels_of(&tone(volume))[3]);
         assert_eq!(silence, 0);
         assert!(whisper > 20 && speech > whisper + 60 && shout == 255, "{whisper} {speech} {shout}");
 

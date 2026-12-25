@@ -51,13 +51,21 @@ pub fn plan_for(conn: &Connection, table: &str, text: &str) -> Result<Search> {
 
 impl Search {
     /// Adds this search to a WHERE clause over `table`, whose text is in columns `a` and `b`.
-    pub fn add_to(self, table: &str, (a, b): (&str, &str), sql: &mut String, values: &mut Vec<rusqlite::types::Value>) {
+    pub fn add_to(
+        self,
+        table: &str,
+        (a, b): (&str, &str),
+        sql: &mut String,
+        values: &mut Vec<rusqlite::types::Value>,
+    ) {
         match self {
             Search::Everything => {}
             Search::Index(query) => {
                 values.push(query.into());
                 let n = values.len();
-                sql.push_str(&format!(" AND row IN (SELECT rowid FROM {table}_fts WHERE {table}_fts MATCH ?{n})"));
+                sql.push_str(&format!(
+                    " AND row IN (SELECT rowid FROM {table}_fts WHERE {table}_fts MATCH ?{n})"
+                ));
             }
             Search::Scan(patterns) => {
                 for pattern in patterns {

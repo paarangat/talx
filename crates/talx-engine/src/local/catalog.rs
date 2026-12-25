@@ -138,7 +138,12 @@ mod tests {
         assert!(MODELS.iter().any(|model| model.id == default && model.recommended));
         for model in MODELS {
             assert!(model.sha256.len() == 64 && model.revision.len() == 40, "{}", model.id);
-            assert_eq!(MODELS.iter().filter(|other| other.id == model.id || other.file == model.file).count(), 1, "{}", model.id);
+            assert_eq!(
+                MODELS.iter().filter(|other| other.id == model.id || other.file == model.file).count(),
+                1,
+                "{}",
+                model.id
+            );
         }
     }
 }

@@ -58,11 +58,18 @@ pub async fn restyle_dictation(talx: App<'_>, id: String, strength: Strength) ->
     };
     let heard = row.dictation.raw.clone();
     let language = row.dictation.language.clone();
-    let job = Job { heard: &heard, language: language.as_deref(), style: &style, strength, settings: &settings };
+    let job =
+        Job { heard: &heard, language: language.as_deref(), style: &style, strength, settings: &settings };
     let tidied = tidy(&*talx.world, &talx.store, job, || {}).await;
 
     let place = row.dictation.engine_place;
-    fill(&mut row, Piece { heard: heard.clone(), cleaned: tidied.cleaned }, &Transcript::default(), place, tidied.guard);
+    fill(
+        &mut row,
+        Piece { heard: heard.clone(), cleaned: tidied.cleaned },
+        &Transcript::default(),
+        place,
+        tidied.guard,
+    );
     row.dictation.strength = strength;
     talx.store.put_dictation(&row).map_err(store_problem)?;
     talx.changed(Changed::History);

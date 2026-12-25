@@ -90,7 +90,10 @@ impl Desk {
             Some(samples) => Ok(samples),
             None => {
                 let (world, path) = (self.world.clone(), self.audio_path(&take.dictation_id()));
-                spawn_blocking(move || world.read_audio(&path)).await.unwrap_or_else(|_| Err(broken())).map(Arc::new)
+                spawn_blocking(move || world.read_audio(&path))
+                    .await
+                    .unwrap_or_else(|_| Err(broken()))
+                    .map(Arc::new)
             }
         };
         let samples = match samples {
@@ -113,11 +116,17 @@ impl Desk {
     // ───────────────────────────── From words to the end ─────────────────────────────
 
     /// Takes a recording to its end and tells the session. `None` when it was dropped.
-    pub async fn conclude(self: Arc<Self>, take: Arc<Take>, hearing: JoinHandle<Option<HeardTake>>) -> Option<End> {
+    pub async fn conclude(
+        self: Arc<Self>,
+        take: Arc<Take>,
+        hearing: JoinHandle<Option<HeardTake>>,
+    ) -> Option<End> {
         let (desk, same) = (self.clone(), take.clone());
         // On a task of its own, so a fault in one recording cannot stop the ones after it.
         let work = tokio::spawn(async move {
-            let heard = hearing.await.unwrap_or_else(|_| Some(HeardTake { words: Err(broken()), samples: Samples::default() }));
+            let heard = hearing
+                .await
+                .unwrap_or_else(|_| Some(HeardTake { words: Err(broken()), samples: Samples::default() }));
             desk.finish(&same, heard).await
         });
         let end = work.await.unwrap_or_else(|_| Some(self.fail(&take, broken(), Samples::default())));
@@ -163,8 +172,15 @@ impl Desk {
             let kind = if written.acted { EndKind::Written } else { EndKind::NothingHeard };
             return Ok(End { kind, app_name: written.app_name, problem: written.problem, ..End::default() });
         }
-        let (used_words, used_snippets) = (whole.cleaned.used_words.clone(), whole.cleaned.used_snippets.clone());
-        text::fill(&mut take.row.lock(), whole, &written.engine, take.settings.speech.place, written.guard.clone());
+        let (used_words, used_snippets) =
+            (whole.cleaned.used_words.clone(), whole.cleaned.used_snippets.clone());
+        text::fill(
+            &mut take.row.lock(),
+            whole,
+            &written.engine,
+            take.settings.speech.place,
+            written.guard.clone(),
+        );
         self.count_uses(&used_words, &used_snippets);
         Ok(self.close(take, written))
     }
@@ -182,7 +198,8 @@ impl Desk {
             settings: &take.settings,
         };
         let id = take.id;
-        let tidied = text::tidy(&*self.world, &self.store, job, || (self.tell)(Event::Tidying { take: id })).await;
+        let tidied =
+            text::tidy(&*self.world, &self.store, job, || (self.tell)(Event::Tidying { take: id })).await;
         take.go_on().await?;
 
         let cleaned = tidied.cleaned;
@@ -199,7 +216,11 @@ impl Desk {
         // Without a space at the end of every piece, the next one would run into it.
         let glue = take.written.lock().pieces.last().is_some_and(|p| !p.cleaned.text.ends_with('\n'))
             && !take.settings.output.trailing_space;
-        let text = if glue && !cleaned.text.is_empty() { format!(" {}", cleaned.text) } else { cleaned.text.clone() };
+        let text = if glue && !cleaned.text.is_empty() {
+            format!(" {}", cleaned.text)
+        } else {
+            cleaned.text.clone()
+        };
         let (delivery, app_name, problem) = self.deliver(take, &text, cleaned.press_enter).await?;
 
         let stop = cleaned.stop_listening;
@@ -321,7 +342,9 @@ impl Desk {
             Ok((Inserted::Pasted, app)) => (Delivery::Pasted, app, None),
             Ok((Inserted::Typed, app)) => (Delivery::Typed, app, None),
             Ok((Inserted::Copied(None), _)) => (Delivery::Copied, None, None),
-            Ok((Inserted::Copied(Some(kind)), app)) => (Delivery::Copied, app, Some(text::copied_because(kind))),
+            Ok((Inserted::Copied(Some(kind)), app)) => {
+                (Delivery::Copied, app, Some(text::copied_because(kind)))
+            }
             Err(_) => (Delivery::Nowhere, None, Some(broken())),
         }
     }
@@ -454,7 +477,9 @@ impl Desk {
 
     pub fn remove_audio(&self, id: &str) {
         match std::fs::remove_file(self.audio_path(id)) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => log::warn!("could not delete a recording: {e}"),
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                log::warn!("could not delete a recording: {e}")
+            }
             _ => {}
         }
     }
@@ -465,7 +490,9 @@ impl Desk {
             // The sweep erases a finished row at once when no history is wanted. Any other row has
             // no words in it, and it is enough to hide it.
             let swept = self.store.sweep(&take.settings.privacy, now_ms());
-            match swept.and_then(|gone| self.store.delete_dictations(std::slice::from_ref(&id)).map(|()| gone)) {
+            match swept
+                .and_then(|gone| self.store.delete_dictations(std::slice::from_ref(&id)).map(|()| gone))
+            {
                 Ok(gone) => gone.iter().for_each(|id| self.remove_audio(id)),
                 Err(e) => log::error!("could not delete a dictation: {e}"),
             }
@@ -485,7 +512,13 @@ impl Desk {
         let written = std::mem::take(&mut *take.written.lock());
         if !written.pieces.is_empty() && take.target == Target::App {
             let whole = text::join(&written.pieces);
-            text::fill(&mut take.row.lock(), whole, &written.engine, take.settings.speech.place, written.guard.clone());
+            text::fill(
+                &mut take.row.lock(),
+                whole,
+                &written.engine,
+                take.settings.speech.place,
+                written.guard.clone(),
+            );
             self.close(take, written);
             return;
         }
@@ -493,7 +526,8 @@ impl Desk {
             self.erase_row(take, false);
         }
         let Some(note_id) = take.note_id().filter(|_| *take.made_note.lock()) else { return };
-        if self.store.note(&note_id).is_ok_and(|n| n.markdown.trim().is_empty() && n.title.trim().is_empty()) {
+        if self.store.note(&note_id).is_ok_and(|n| n.markdown.trim().is_empty() && n.title.trim().is_empty())
+        {
             let _ = self.store.delete_note(&note_id);
             self.world.changed(Changed::Notes);
         }
@@ -502,7 +536,8 @@ impl Desk {
     /// Cancelled rows are out of the way in history, but Undo needs them.
     pub fn hold(&self, take: &Take, held: bool) {
         if !take.again {
-            take.row.lock().dictation.status = if held { DictationStatus::Cancelled } else { DictationStatus::Pending };
+            take.row.lock().dictation.status =
+                if held { DictationStatus::Cancelled } else { DictationStatus::Pending };
             self.save(take);
         }
         take.set_gate(if held { Gate::Held } else { Gate::Open });
@@ -511,8 +546,11 @@ impl Desk {
     /// Writes text that already exists into the app in front.
     pub async fn paste(&self, text: Option<String>) {
         let Some(text) = text.filter(|t| !t.is_empty()) else {
-            let nothing = problem(ProblemKind::Unknown, "There is nothing to paste yet. Dictate something first.");
-            return (self.tell)(Event::Say { end: End { kind: EndKind::Failed, problem: Some(nothing), ..End::default() } });
+            let nothing =
+                problem(ProblemKind::Unknown, "There is nothing to paste yet. Dictate something first.");
+            return (self.tell)(Event::Say {
+                end: End { kind: EndKind::Failed, problem: Some(nothing), ..End::default() },
+            });
         };
         let words = cleanup::count_words(&text);
         let (delivery, app_name, problem) = self.insert(&self.world.settings(), text, false).await;
@@ -528,14 +566,22 @@ impl Desk {
     // ───────────────────────────── Again ─────────────────────────────
 
     /// Rebuilds a take from its row, with today's settings.
-    pub fn take_again(&self, id: &str, take_id: u64, into_app: bool) -> Result<(Arc<Take>, Option<Samples>), Problem> {
+    pub fn take_again(
+        &self,
+        id: &str,
+        take_id: u64,
+        into_app: bool,
+    ) -> Result<(Arc<Take>, Option<Samples>), Problem> {
         let unsaved = self.unsaved.lock().clone().filter(|(take, _)| take.dictation_id() == id);
         let (mut row, samples, keep) = match unsaved {
             Some((take, samples)) => (take.row.lock().clone(), Some(samples), false),
             None => (self.store.dictation(id).map_err(store_problem)?, None, true),
         };
         if samples.is_none() && !self.audio_path(id).exists() {
-            return Err(problem(ProblemKind::Unknown, "The recording is no longer there, so it cannot be heard again."));
+            return Err(problem(
+                ProblemKind::Unknown,
+                "The recording is no longer there, so it cannot be heard again.",
+            ));
         }
         let edits = row.dictation.style_id.as_deref() == Some(EDIT_STYLE);
         let unfinished = row.dictation.status != DictationStatus::Done;
@@ -601,7 +647,14 @@ impl Desk {
     }
 
     /// A row for a take that is about to record.
-    pub fn new_row(&self, at: i64, app: Option<AppRef>, style: &Style, settings: &Settings, note_id: Option<String>) -> DictationDetail {
+    pub fn new_row(
+        &self,
+        at: i64,
+        app: Option<AppRef>,
+        style: &Style,
+        settings: &Settings,
+        note_id: Option<String>,
+    ) -> DictationDetail {
         let mut row = blank_row(new_id(), at, app, style, settings);
         row.dictation.note_id = note_id;
         row
@@ -610,10 +663,16 @@ impl Desk {
 
 /// A stuck engine must not hold up the next dictation for ever. Generous, because a slow
 /// computer with a large model is slow, not stuck.
-async fn patiently(take: &Take, work: impl std::future::Future<Output = Result<Transcript, Problem>>) -> Result<Transcript, Problem> {
+async fn patiently(
+    take: &Take,
+    work: impl std::future::Future<Output = Result<Transcript, Problem>>,
+) -> Result<Transcript, Problem> {
     let spoken = Duration::from_millis(take.row.lock().dictation.duration_ms.into());
     tokio::time::timeout(Duration::from_secs(120) + spoken * 4, work).await.unwrap_or_else(|_| {
-        Err(problem(ProblemKind::TimedOut, "The voice model took too long. The recording is safe, so you can try again."))
+        Err(problem(
+            ProblemKind::TimedOut,
+            "The voice model took too long. The recording is safe, so you can try again.",
+        ))
     })
 }
 
@@ -625,7 +684,10 @@ fn with_same_edges(selected: &str, answer: &str) -> String {
 }
 
 pub fn nothing_selected() -> Problem {
-    problem(ProblemKind::NothingSelected, "No text is selected. Select some text first, then say what to change.")
+    problem(
+        ProblemKind::NothingSelected,
+        "No text is selected. Select some text first, then say what to change.",
+    )
 }
 
 /// A fault of ours. The recording is on disk by then.
@@ -639,9 +701,10 @@ pub fn store_problem(e: talx_core::store::StoreError) -> Problem {
     match e {
         StoreError::NotFound => problem(ProblemKind::Unknown, "This entry is no longer there."),
         StoreError::Invalid(why) => problem(ProblemKind::Unknown, why),
-        e if e.to_string().contains("full") => {
-            problem(ProblemKind::StorageFull, "The disk is full, so Talx could not save this. Free some space and try again.")
-        }
+        e if e.to_string().contains("full") => problem(
+            ProblemKind::StorageFull,
+            "The disk is full, so Talx could not save this. Free some space and try again.",
+        ),
         _ => problem(ProblemKind::Unknown, "Talx could not save this. Try again."),
     }
 }

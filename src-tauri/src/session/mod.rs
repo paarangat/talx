@@ -44,7 +44,12 @@ pub struct Session {
 }
 
 impl Session {
-    pub fn new(world: Arc<dyn World>, store: Store, audio_dir: PathBuf, runtime: Handle) -> std::io::Result<Self> {
+    pub fn new(
+        world: Arc<dyn World>,
+        store: Store,
+        audio_dir: PathBuf,
+        runtime: Handle,
+    ) -> std::io::Result<Self> {
         let (send, inbox) = channel();
         let tell = send.clone();
         let desk = Arc::new(Desk {
@@ -85,7 +90,10 @@ impl Session {
     /// Whatever goes wrong after this becomes part of the state.
     pub fn start(&self, mode: SessionMode, note_id: Option<String>) -> Result<(), Problem> {
         if crate::records(self.state().phase) {
-            return Err(problem(ProblemKind::Unknown, "Talx is already recording. Stop that recording first."));
+            return Err(problem(
+                ProblemKind::Unknown,
+                "Talx is already recording. Stop that recording first.",
+            ));
         }
         self.tell(Event::Start { mode, note_id });
         Ok(())
@@ -129,7 +137,9 @@ impl Session {
 
     /// Shows a problem in the pill, unless a recording has the floor.
     pub fn say(&self, problem: Problem) {
-        self.tell(Event::Say { end: End { kind: EndKind::Failed, problem: Some(problem), ..End::default() } });
+        self.tell(Event::Say {
+            end: End { kind: EndKind::Failed, problem: Some(problem), ..End::default() },
+        });
     }
 
     /// Writes text into the app in front, after everything that is already on its way.
@@ -144,7 +154,8 @@ impl Session {
         let state = self.state();
         let shown = state.phase == SessionPhase::Failed && state.dictation_id.as_deref() == Some(id.as_str());
         let world = self.desk.world.clone();
-        let from_pill = shown && !tokio::task::spawn_blocking(move || world.talx_in_front()).await.unwrap_or(true);
+        let from_pill =
+            shown && !tokio::task::spawn_blocking(move || world.talx_in_front()).await.unwrap_or(true);
         if !from_pill {
             let result = self.desk.retry_quietly(&id).await;
             if shown && result.is_ok() {

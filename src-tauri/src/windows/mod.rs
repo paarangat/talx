@@ -40,7 +40,9 @@ pub fn event(window: &Window, event: &WindowEvent) {
             api.prevent_close();
             hide_main(window.app_handle());
         }
-        (main_window::LABEL, WindowEvent::ThemeChanged(theme)) => main_window::paint(window.app_handle(), *theme),
+        (main_window::LABEL, WindowEvent::ThemeChanged(theme)) => {
+            main_window::paint(window.app_handle(), *theme)
+        }
         // People come back here from the system settings, where they may just have allowed Talx to
         // notice keys.
         (main_window::LABEL, WindowEvent::Focused(true)) => crate::hotkeys::refresh(window.app_handle()),

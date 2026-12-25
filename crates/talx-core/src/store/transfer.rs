@@ -10,7 +10,11 @@ use serde_json::Value;
 /// Raised when an older Talx could no longer read the file.
 const FORMAT: u32 = 1;
 
-fn list<T: Serialize>(out: &mut String, name: &str, entries: impl IntoIterator<Item = Result<T>>) -> Result<()> {
+fn list<T: Serialize>(
+    out: &mut String,
+    name: &str,
+    entries: impl IntoIterator<Item = Result<T>>,
+) -> Result<()> {
     out.push_str(&format!(",\n\"{name}\": ["));
     for (n, entry) in entries.into_iter().enumerate() {
         out.push_str(if n == 0 { "\n" } else { ",\n" });
@@ -56,7 +60,11 @@ impl Store {
         list(&mut out, "styles", styles::all(&conn)?.into_iter().map(Ok))?;
         list(&mut out, "notes", all_ids(&conn, "notes")?.iter().map(|id| notes::read(&conn, id)))?;
         list(&mut out, "days", days.into_iter().map(Ok))?;
-        list(&mut out, "dictations", all_ids(&conn, "dictations")?.iter().map(|id| dictations::read(&conn, id)))?;
+        list(
+            &mut out,
+            "dictations",
+            all_ids(&conn, "dictations")?.iter().map(|id| dictations::read(&conn, id)),
+        )?;
         out.push_str("\n}\n");
         Ok(out)
     }
@@ -65,10 +73,13 @@ impl Store {
     /// recordings are not part of an export, so nothing claims to have one.
     pub fn import_all(&self, json: &str) -> Result<ImportReport> {
         let not_ours = || StoreError::Invalid("This file is not a Talx export.".into());
-        let file: Value = serde_json::from_str(json.trim_start_matches('\u{feff}')).map_err(|_| not_ours())?;
+        let file: Value =
+            serde_json::from_str(json.trim_start_matches('\u{feff}')).map_err(|_| not_ours())?;
         let format = file.get("talx").and_then(Value::as_u64).ok_or_else(not_ours)?;
         if format > u64::from(FORMAT) {
-            return Err(StoreError::Invalid("This file comes from a newer Talx. Update Talx, then import it again.".into()));
+            return Err(StoreError::Invalid(
+                "This file comes from a newer Talx. Update Talx, then import it again.".into(),
+            ));
         }
 
         let mut conn = self.lock();

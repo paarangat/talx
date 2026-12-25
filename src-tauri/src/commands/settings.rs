@@ -16,16 +16,24 @@ pub async fn save_settings(talx: App<'_>, settings: Settings) -> Answer<Settings
 }
 
 #[command]
-pub async fn check_shortcut(app: AppHandle, talx: App<'_>, action: String, keys: String) -> Answer<ShortcutCheck> {
+pub async fn check_shortcut(
+    app: AppHandle,
+    talx: App<'_>,
+    action: String,
+    keys: String,
+) -> Answer<ShortcutCheck> {
     let settings = talx.settings();
-    let others =
-        other_shortcuts(&settings.shortcuts, &action).ok_or_else(|| wrong("Talx does not know this shortcut."))?;
+    let others = other_shortcuts(&settings.shortcuts, &action)
+        .ok_or_else(|| wrong("Talx does not know this shortcut."))?;
     if keys.is_empty() {
         return Ok(ShortcutCheck { ok: true, reason: None });
     }
     let check = shortcuts::check(&keys, PLATFORM, &others);
     if check.ok && !aside(move || hotkeys::can_register(&app, &keys)).await? {
-        return Ok(ShortcutCheck { ok: false, reason: Some("Another app already uses this shortcut.".into()) });
+        return Ok(ShortcutCheck {
+            ok: false,
+            reason: Some("Another app already uses this shortcut.".into()),
+        });
     }
     Ok(check)
 }

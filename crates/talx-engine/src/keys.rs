@@ -56,10 +56,7 @@ impl Keys {
                 list_file,
                 secret_file: data_dir.join("keys-private.json"),
                 keychain: !cfg!(test),
-                state: Mutex::new(State {
-                    present,
-                    known: HashMap::new(),
-                }),
+                state: Mutex::new(State { present, known: HashMap::new() }),
                 store: Mutex::new(()),
             }),
         }
@@ -81,11 +78,7 @@ impl Keys {
 
     /// Cached: does not open the keychain.
     pub fn has(&self, provider: ProviderId) -> bool {
-        self.shared
-            .state
-            .lock()
-            .present
-            .contains(&account(provider))
+        self.shared.state.lock().present.contains(&account(provider))
     }
 
     pub fn set(&self, provider: ProviderId, key: &str) -> Result<()> {
@@ -114,26 +107,17 @@ impl Keys {
     /// The key, or a sentence about why there is none. Does not hold up other tasks.
     pub(crate) async fn require(&self, provider: ProviderId, name: &str) -> Result<String> {
         if !self.has(provider) {
-            return Err(problem(
-                ProblemKind::KeyMissing,
-                format!("Add your {name} key first."),
-            ));
+            return Err(problem(ProblemKind::KeyMissing, format!("Add your {name} key first.")));
         }
         let keys = self.clone();
-        let key = tokio::task::spawn_blocking(move || keys.get(provider))
-            .await
-            .ok()
-            .flatten();
+        let key = tokio::task::spawn_blocking(move || keys.get(provider)).await.ok().flatten();
         key.ok_or_else(|| problem(ProblemKind::KeyMissing, format!("This computer did not hand out your {name} key. Allow Talx to use it, or add the key again.")))
     }
 }
 
 /// The provider's name in settings files, "groq" or "lmStudio".
 fn account(provider: ProviderId) -> String {
-    serde_json::to_value(provider)
-        .ok()
-        .and_then(|id| id.as_str().map(str::to_owned))
-        .unwrap_or_default()
+    serde_json::to_value(provider).ok().and_then(|id| id.as_str().map(str::to_owned)).unwrap_or_default()
 }
 
 impl Shared {
@@ -142,8 +126,7 @@ impl Shared {
         if let Some(key) = self.file().remove(account) {
             return Some(key);
         }
-        self.system(account, |entry| entry.get_password())
-            .and_then(|read| read.ok())
+        self.system(account, |entry| entry.get_password()).and_then(|read| read.ok())
     }
 
     fn write(&self, account: &str, key: &str) -> Result<()> {
@@ -151,14 +134,13 @@ impl Shared {
         let mut file = self.file();
         if let Some(Ok(())) = self.system(account, |entry| entry.set_password(key)) {
             // An older copy in the file would win over the new key.
-            return if file.remove(account).is_some() {
-                self.save_file(&file)
-            } else {
-                Ok(())
-            };
+            return if file.remove(account).is_some() { self.save_file(&file) } else { Ok(()) };
         }
         if self.keychain && !cfg!(target_os = "linux") {
-            return Err(problem(ProblemKind::Unknown, "This computer did not let Talx save the key. Allow it to use the keychain and try again."));
+            return Err(problem(
+                ProblemKind::Unknown,
+                "This computer did not let Talx save the key. Allow it to use the keychain and try again.",
+            ));
         }
         file.insert(account.to_owned(), key.to_owned());
         self.save_file(&file)
@@ -174,7 +156,10 @@ impl Shared {
             None | Some(Ok(()) | Err(keyring::Error::NoEntry)) => Ok(()),
             // Without a store there is nothing left to delete on Linux.
             Some(Err(_)) if cfg!(target_os = "linux") => Ok(()),
-            Some(Err(_)) => Err(problem(ProblemKind::Unknown, "This computer did not let Talx delete the key. Allow it to use the keychain and try again.")),
+            Some(Err(_)) => Err(problem(
+                ProblemKind::Unknown,
+                "This computer did not let Talx delete the key. Allow it to use the keychain and try again.",
+            )),
         }
     }
 
@@ -189,9 +174,7 @@ impl Shared {
             return None;
         }
         let result = std::thread::scope(|scope| {
-            scope
-                .spawn(|| keyring::Entry::new(SERVICE, account).and_then(|entry| act(&entry)))
-                .join()
+            scope.spawn(|| keyring::Entry::new(SERVICE, account).and_then(|entry| act(&entry))).join()
         })
         .ok()?;
         if let Err(error) = &result {
@@ -255,29 +238,18 @@ mod tests {
     #[test]
     fn a_key_survives_a_restart_and_only_its_owner_can_read_it() {
         let dir = tempfile::tempdir().unwrap();
-        Keys::new(dir.path())
-            .set(ProviderId::LmStudio, "  not-a-real-key\n")
-            .unwrap();
+        Keys::new(dir.path()).set(ProviderId::LmStudio, "  not-a-real-key\n").unwrap();
 
         let keys = Keys::new(dir.path());
         assert!(keys.has(ProviderId::LmStudio));
         assert!(!keys.has(ProviderId::Groq));
-        assert_eq!(
-            keys.get(ProviderId::LmStudio).as_deref(),
-            Some("not-a-real-key")
-        );
-        assert_eq!(
-            std::fs::read_to_string(dir.path().join("keys.json")).unwrap(),
-            r#"["lmStudio"]"#
-        );
+        assert_eq!(keys.get(ProviderId::LmStudio).as_deref(), Some("not-a-real-key"));
+        assert_eq!(std::fs::read_to_string(dir.path().join("keys.json")).unwrap(), r#"["lmStudio"]"#);
         assert!(!format!("{keys:?}").contains("not-a-real-key"));
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let mode = std::fs::metadata(dir.path().join("keys-private.json"))
-                .unwrap()
-                .permissions()
-                .mode();
+            let mode = std::fs::metadata(dir.path().join("keys-private.json")).unwrap().permissions().mode();
             assert_eq!(mode & 0o777, 0o600);
         }
 
@@ -290,10 +262,7 @@ mod tests {
     #[tokio::test]
     async fn a_missing_key_is_explained() {
         let dir = tempfile::tempdir().unwrap();
-        let problem = Keys::new(dir.path())
-            .require(ProviderId::Groq, "Groq")
-            .await
-            .unwrap_err();
+        let problem = Keys::new(dir.path()).require(ProviderId::Groq, "Groq").await.unwrap_err();
         assert_eq!(
             (problem.kind, problem.message.as_str()),
             (ProblemKind::KeyMissing, "Add your Groq key first.")

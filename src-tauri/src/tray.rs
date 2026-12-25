@@ -57,7 +57,13 @@ fn view(phase: SessionPhase) -> View {
         let tooltip = if phase == SessionPhase::Paused { "Talx is paused" } else { "Talx is listening" };
         View { recording: true, talk: "Stop and write", can_talk: true, can_keep_listening: false, tooltip }
     } else if works(phase) {
-        View { talk: "Writing…", can_talk: false, can_keep_listening: false, tooltip: "Talx is writing", ..IDLE }
+        View {
+            talk: "Writing…",
+            can_talk: false,
+            can_keep_listening: false,
+            tooltip: "Talx is writing",
+            ..IDLE
+        }
     } else {
         IDLE
     }
@@ -204,7 +210,12 @@ fn fill_microphones(app: &AppHandle) {
     });
 }
 
-fn list(app: &AppHandle, menu: &Submenu<Wry>, entries: &[(String, String)], chosen: &str) -> tauri::Result<()> {
+fn list(
+    app: &AppHandle,
+    menu: &Submenu<Wry>,
+    entries: &[(String, String)],
+    chosen: &str,
+) -> tauri::Result<()> {
     while menu.remove_at(0)?.is_some() {}
     for (id, name) in entries {
         let id_in_menu = format!("{MICROPHONE}{id}");

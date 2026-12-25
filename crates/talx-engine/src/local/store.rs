@@ -25,15 +25,26 @@ pub(super) struct Store {
 }
 
 enum Busy {
-    Fetching { progress: Progress, cancel: watch::Sender<bool> },
+    Fetching {
+        progress: Progress,
+        cancel: watch::Sender<bool>,
+    },
     /// The engine could not use the file.
     Broken,
 }
 
 impl Store {
     pub fn new(folder: PathBuf, host: String, entries: Vec<Entry>, on_model: OnModel) -> Self {
-        let speeds = std::fs::read(folder.join(SPEEDS)).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok());
-        Self { folder, host, entries, busy: Mutex::default(), speeds: Mutex::new(speeds.unwrap_or_default()), on_model }
+        let speeds =
+            std::fs::read(folder.join(SPEEDS)).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok());
+        Self {
+            folder,
+            host,
+            entries,
+            busy: Mutex::default(),
+            speeds: Mutex::new(speeds.unwrap_or_default()),
+            on_model,
+        }
     }
 
     pub fn models(&self) -> Vec<LocalModel> {
@@ -42,7 +53,10 @@ impl Store {
 
     pub fn entry(&self, id: &str) -> Result<&Entry> {
         self.entries.iter().find(|entry| entry.id == id).ok_or_else(|| {
-            let mut unknown = problem(ProblemKind::ModelMissing, "This speech model is no longer offered. Pick another one in the settings.");
+            let mut unknown = problem(
+                ProblemKind::ModelMissing,
+                "This speech model is no longer offered. Pick another one in the settings.",
+            );
             unknown.action = Some("Pick a model".into());
             unknown
         })
@@ -55,7 +69,10 @@ impl Store {
             ModelState::Ready => Ok(self.path(entry)),
             ModelState::Broken => Err(self.broken(entry)),
             _ => {
-                let mut missing = problem(ProblemKind::ModelMissing, format!("{} is not on this computer yet. Download it first.", entry.name));
+                let mut missing = problem(
+                    ProblemKind::ModelMissing,
+                    format!("{} is not on this computer yet. Download it first.", entry.name),
+                );
                 missing.action = Some("Download".into());
                 Err(missing)
             }
@@ -64,7 +81,10 @@ impl Store {
 
     pub fn mark_broken(&self, id: &str) -> talx_core::Problem {
         let Ok(entry) = self.entry(id) else {
-            return problem(ProblemKind::ModelBroken, "This speech model cannot be used. Pick another one in the settings.");
+            return problem(
+                ProblemKind::ModelBroken,
+                "This speech model cannot be used. Pick another one in the settings.",
+            );
         };
         self.busy.lock().insert(entry.id, Busy::Broken);
         self.tell(entry);
@@ -72,7 +92,10 @@ impl Store {
     }
 
     fn broken(&self, entry: &Entry) -> talx_core::Problem {
-        let mut broken = problem(ProblemKind::ModelBroken, format!("The file of {} is damaged. Download it again.", entry.name));
+        let mut broken = problem(
+            ProblemKind::ModelBroken,
+            format!("The file of {} is damaged. Download it again.", entry.name),
+        );
         broken.action = Some("Download again".into());
         broken
     }
@@ -124,7 +147,10 @@ impl Store {
                 tries += 1;
                 if tries == 10 {
                     log::warn!("cannot delete a model: {:?}", error.kind());
-                    return Err(problem(ProblemKind::Unknown, format!("{} is still in use. Try again in a moment.", entry.name)));
+                    return Err(problem(
+                        ProblemKind::Unknown,
+                        format!("{} is still in use. Try again in a moment.", entry.name),
+                    ));
                 }
                 std::thread::sleep(Duration::from_millis(50));
             }
@@ -149,7 +175,9 @@ impl Store {
         let mut speeds = self.speeds.lock();
         let learned = speeds.get(id).map_or(now, |before| before * 0.7 + now * 0.3);
         speeds.insert(id.to_string(), learned);
-        let written = serde_json::to_vec(&*speeds).map_err(std::io::Error::from).and_then(|json| std::fs::write(self.folder.join(SPEEDS), json));
+        let written = serde_json::to_vec(&*speeds)
+            .map_err(std::io::Error::from)
+            .and_then(|json| std::fs::write(self.folder.join(SPEEDS), json));
         if let Err(error) = written {
             log::warn!("cannot remember the speed of a model: {:?}", error.kind());
         }
@@ -175,7 +203,9 @@ impl Store {
     fn describe(&self, entry: &Entry) -> LocalModel {
         let size = |path: PathBuf| std::fs::metadata(path).ok().map(|metadata| metadata.len());
         let (state, downloaded) = match self.busy.lock().get(entry.id) {
-            Some(Busy::Fetching { progress, .. }) if progress.checking => (ModelState::Checking, progress.bytes),
+            Some(Busy::Fetching { progress, .. }) if progress.checking => {
+                (ModelState::Checking, progress.bytes)
+            }
             Some(Busy::Fetching { progress, .. }) => (ModelState::Downloading, progress.bytes),
             Some(Busy::Broken) => (ModelState::Broken, 0),
             None => match size(self.path(entry)) {
@@ -207,8 +237,14 @@ const SPEEDS: &str = "speed.json";
 pub(super) fn cannot_write(error: &std::io::Error) -> talx_core::Problem {
     log::warn!("cannot store a model: {:?}", error.kind());
     match error.kind() {
-        ErrorKind::StorageFull => problem(ProblemKind::StorageFull, "Your disk is full. Free some space and start the download again."),
-        _ => problem(ProblemKind::Unknown, "Talx cannot write to its models folder. Check that your disk is not write-protected."),
+        ErrorKind::StorageFull => problem(
+            ProblemKind::StorageFull,
+            "Your disk is full. Free some space and start the download again.",
+        ),
+        _ => problem(
+            ProblemKind::Unknown,
+            "Talx cannot write to its models folder. Check that your disk is not write-protected.",
+        ),
     }
 }
 
