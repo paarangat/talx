@@ -173,16 +173,19 @@ fn file_name(title: &str) -> String {
         .chars()
         .map(|c| if c.is_control() || r#"/\:*?"<>|#^[]"#.contains(c) { ' ' } else { c })
         .collect();
+    // 255 bytes is the limit nearly everywhere; leave room for " 12.md".
+    const LONGEST: usize = 120;
     let mut name = String::new();
     for word in clean.split_whitespace() {
-        // 255 bytes is the limit nearly everywhere; leave room for " 12.md".
-        if name.len() + word.len() > 120 {
+        if name.is_empty() {
+            // A Japanese title has no spaces, so its only word can be too long.
+            name.push_str(&word[..word.floor_char_boundary(LONGEST)]);
+        } else if name.len() + word.len() < LONGEST {
+            name.push(' ');
+            name.push_str(word);
+        } else {
             break;
         }
-        if !name.is_empty() {
-            name.push(' ');
-        }
-        name.push_str(word);
     }
     let name = name.trim_matches(['.', ' ']);
     let stem = name.split('.').next().unwrap_or_default().to_ascii_uppercase();
@@ -276,6 +279,7 @@ mod tests {
             assert_eq!(file_name(title), name, "{title:?}");
         }
         assert!(file_name(&"word ".repeat(200)).len() <= 120);
+        assert_eq!(file_name(&"語".repeat(80)), "語".repeat(40));
     }
 
     #[test]
