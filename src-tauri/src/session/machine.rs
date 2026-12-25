@@ -57,7 +57,10 @@ pub enum Event {
     Pressed(Action),
     Released(Action),
     // The interface, the tray, the command line.
-    Start { mode: SessionMode, note_id: Option<String> },
+    Start {
+        mode: SessionMode,
+        note_id: Option<String>,
+    },
     Toggle(SessionMode),
     Stop,
     Cancel,
@@ -65,30 +68,69 @@ pub enum Event {
     Pause(bool),
     Dismiss,
     /// A failed recording is being heard again from the pill, to be written into the app.
-    Again { take: TakeId, mode: SessionMode, note_id: Option<String> },
+    Again {
+        take: TakeId,
+        mode: SessionMode,
+        note_id: Option<String>,
+    },
     // The recording.
     /// The first real sound.
-    Live { take: TakeId },
+    Live {
+        take: TakeId,
+    },
     /// Something is wrong, but the recording goes on: silence from the microphone, a full disk.
-    Trouble { take: TakeId, problem: Problem },
+    Trouble {
+        take: TakeId,
+        problem: Problem,
+    },
     /// The microphone went away; what was said so far is safe.
-    Lost { take: TakeId, problem: Problem },
+    Lost {
+        take: TakeId,
+        problem: Problem,
+    },
     /// The take cannot go on and has nothing worth keeping: no microphone, nothing selected.
-    Refused { take: TakeId, problem: Problem },
-    Words { take: TakeId, words: LiveWords },
+    Refused {
+        take: TakeId,
+        problem: Problem,
+    },
+    Words {
+        take: TakeId,
+        words: LiveWords,
+    },
     /// Nobody has spoken for `ms`. `limit_ms` of 0 means never stop because of it.
-    Quiet { take: TakeId, ms: u32, limit_ms: u32 },
+    Quiet {
+        take: TakeId,
+        ms: u32,
+        limit_ms: u32,
+    },
     /// "Stop listening" was said.
-    StopAsked { take: TakeId },
+    StopAsked {
+        take: TakeId,
+    },
     /// The note this take writes into, when it was made for it.
-    NoteReady { take: TakeId, note_id: String },
+    NoteReady {
+        take: TakeId,
+        note_id: String,
+    },
     /// Keep-listening mode wrote a piece. `words` counts everything so far.
-    Piece { take: TakeId, words: u32, app_name: Option<String>, problem: Option<Problem> },
+    Piece {
+        take: TakeId,
+        words: u32,
+        app_name: Option<String>,
+        problem: Option<Problem>,
+    },
     // The work after a recording.
-    Tidying { take: TakeId },
-    Done { take: TakeId, end: End },
+    Tidying {
+        take: TakeId,
+    },
+    Done {
+        take: TakeId,
+        end: End,
+    },
     /// Something worth saying that belongs to no recording, such as "nothing to paste yet".
-    Say { end: End },
+    Say {
+        end: End,
+    },
     /// Time went by.
     Tick,
 }
@@ -118,17 +160,34 @@ pub enum EndKind {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Effect {
     /// Start capturing. Nothing is shown and nothing is saved yet.
-    Open { take: TakeId, mode: SessionMode, note_id: Option<String> },
+    Open {
+        take: TakeId,
+        mode: SessionMode,
+        note_id: Option<String>,
+    },
     /// The capture counts: save the row, read the selection, silence other sound.
-    Reveal { take: TakeId },
+    Reveal {
+        take: TakeId,
+    },
     /// Throw the take away with everything it left behind.
-    Forget { take: TakeId },
-    Pause { take: TakeId, paused: bool },
+    Forget {
+        take: TakeId,
+    },
+    Pause {
+        take: TakeId,
+        paused: bool,
+    },
     /// Stop capturing and turn what was said into text.
-    Finish { take: TakeId },
+    Finish {
+        take: TakeId,
+    },
     /// Stop capturing, or stop short of writing, and wait for `Resume` or `Forget`.
-    Hold { take: TakeId },
-    Resume { take: TakeId },
+    Hold {
+        take: TakeId,
+    },
+    Resume {
+        take: TakeId,
+    },
     PasteLast,
     Play(Sound),
 }
@@ -251,7 +310,8 @@ impl Machine {
                 }
             }
             Event::Again { take, mode, note_id } => {
-                let again = Finishing { id: take, mode, note_id, stopped_at: now, tidying: false, problem: None };
+                let again =
+                    Finishing { id: take, mode, note_id, stopped_at: now, tidying: false, problem: None };
                 if !self.is_recording() {
                     self.show_finishing(&again);
                 }
@@ -290,7 +350,8 @@ impl Machine {
                 }
             }
             Event::Quiet { take, ms, limit_ms } => {
-                let hands_free = self.current.as_ref().is_some_and(|t| t.id == take && t.mode == SessionMode::HandsFree);
+                let hands_free =
+                    self.current.as_ref().is_some_and(|t| t.id == take && t.mode == SessionMode::HandsFree);
                 if hands_free && limit_ms > 0 && ms >= limit_ms {
                     self.stop(now, &mut fx);
                 }
@@ -369,7 +430,8 @@ impl Machine {
     }
 
     fn released(&mut self, now: i64, action: Action, fx: &mut Vec<Effect>) {
-        let Some(take) = self.current.as_mut().filter(|t| t.held && !t.armed && t.action == Some(action)) else {
+        let Some(take) = self.current.as_mut().filter(|t| t.held && !t.armed && t.action == Some(action))
+        else {
             return;
         };
         if now - take.began_at >= TAP_MS {
@@ -531,8 +593,12 @@ impl Machine {
         let mode = self.state.mode;
         self.forget_current(fx);
         self.warn_at = None;
-        self.state =
-            SessionState { phase: SessionPhase::Failed, mode, problem: Some(problem), ..SessionState::default() };
+        self.state = SessionState {
+            phase: SessionPhase::Failed,
+            mode,
+            problem: Some(problem),
+            ..SessionState::default()
+        };
         self.hide_at = Some(now + FAILED_MS);
         fx.push(Effect::Play(Sound::Problem));
     }
@@ -574,7 +640,9 @@ impl Machine {
             self.warn_at = None;
             self.state.problem = Some(Problem {
                 kind: ProblemKind::Unknown,
-                message: "You have been talking for an hour. Talx is still recording, and everything is saved.".into(),
+                message:
+                    "You have been talking for an hour. Talx is still recording, and everything is saved."
+                        .into(),
                 action: None,
             });
             fx.push(Effect::Play(Sound::Problem));

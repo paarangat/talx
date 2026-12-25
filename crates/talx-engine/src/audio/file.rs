@@ -43,9 +43,16 @@ fn decode(path: &Path) -> Result<Vec<f32>> {
         hint.with_extension(extension);
     }
     let source = MediaSourceStream::new(Box::new(file), Default::default());
-    let probed = symphonia::default::get_probe().format(&hint, source, &FormatOptions::default(), &MetadataOptions::default());
+    let probed = symphonia::default::get_probe().format(
+        &hint,
+        source,
+        &FormatOptions::default(),
+        &MetadataOptions::default(),
+    );
     let mut format = probed.map_err(|_| cannot(UNREADABLE))?.format;
-    let track = format.tracks().iter().find(|track| track.codec_params.codec != CODEC_TYPE_NULL && track.codec_params.sample_rate.is_some());
+    let track = format.tracks().iter().find(|track| {
+        track.codec_params.codec != CODEC_TYPE_NULL && track.codec_params.sample_rate.is_some()
+    });
     let track = track.ok_or_else(|| cannot(NO_SOUND))?;
     let track_id = track.id;
     let mut codec = Codec::new(&track.codec_params)?;
@@ -77,9 +84,17 @@ fn decode(path: &Path) -> Result<Vec<f32>> {
 }
 
 enum Codec {
-    Usual { decoder: Box<dyn Decoder>, buffer: Option<SampleBuffer<f32>>, mono: Vec<f32> },
+    Usual {
+        decoder: Box<dyn Decoder>,
+        buffer: Option<SampleBuffer<f32>>,
+        mono: Vec<f32>,
+    },
     /// Voice notes from phones. Symphonia reads the container but not the codec.
-    Opus { decoder: Box<opus_decoder::OpusDecoder>, skip: usize, mono: Vec<f32> },
+    Opus {
+        decoder: Box<opus_decoder::OpusDecoder>,
+        skip: usize,
+        mono: Vec<f32>,
+    },
 }
 
 impl Codec {
@@ -96,7 +111,9 @@ impl Codec {
             // Counted at 48 kHz whatever the file says.
             return Ok(Self::Opus { decoder: Box::new(decoder), skip: skip / 3, mono });
         }
-        let decoder = symphonia::default::get_codecs().make(params, &DecoderOptions::default()).map_err(|_| cannot(UNREADABLE))?;
+        let decoder = symphonia::default::get_codecs()
+            .make(params, &DecoderOptions::default())
+            .map_err(|_| cannot(UNREADABLE))?;
         Ok(Self::Usual { decoder, buffer: None, mono: Vec::new() })
     }
 
@@ -125,7 +142,12 @@ impl Codec {
                 };
                 buffer.copy_interleaved_ref(decoded);
                 mono.clear();
-                mono.extend(buffer.samples().chunks_exact(channels).map(|frame| frame.iter().sum::<f32>() / channels as f32));
+                mono.extend(
+                    buffer
+                        .samples()
+                        .chunks_exact(channels)
+                        .map(|frame| frame.iter().sum::<f32>() / channels as f32),
+                );
                 Ok(Some((spec.rate, mono)))
             }
         }
@@ -165,6 +187,9 @@ mod tests {
         let path = folder.path().join("letter.mp3");
         std::fs::write(&path, "Dear Sir or Madam").unwrap();
         assert_eq!(read_file(&path).unwrap_err().message, UNREADABLE);
-        assert_eq!(read_file(&folder.path().join("nothing.wav")).unwrap_err().message, "This file is no longer there.");
+        assert_eq!(
+            read_file(&folder.path().join("nothing.wav")).unwrap_err().message,
+            "This file is no longer there."
+        );
     }
 }

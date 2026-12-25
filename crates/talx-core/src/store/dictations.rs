@@ -9,7 +9,8 @@ use rusqlite::{named_params, params, Connection, OptionalExtension, Row};
 const DAY_MS: i64 = 24 * 60 * 60 * 1000;
 
 /// Everything but the marks, which only the detail view needs.
-const COLUMNS: &str = "id, created_at, duration_ms, raw, text, words, status, problem, app_id, app_name, style_id,
+const COLUMNS: &str =
+    "id, created_at, duration_ms, raw, text, words, status, problem, app_id, app_name, style_id,
     strength, engine, engine_place, language, delivery, levels, has_audio, note_id";
 
 fn dictation(r: &Row) -> rusqlite::Result<Dictation> {
@@ -182,19 +183,27 @@ impl Store {
         let mut values: Vec<Value> = Vec::new();
         // Walking the time index newest first and asking "is it a match?" beats sorting all
         // matches of a common word.
-        let mut sql =
-            format!("SELECT {COLUMNS} FROM dictations INDEXED BY dictations_by_time WHERE deleted_at IS NULL");
+        let mut sql = format!(
+            "SELECT {COLUMNS} FROM dictations INDEXED BY dictations_by_time WHERE deleted_at IS NULL"
+        );
         for (limit, sign) in [(q.before, "<"), (q.since, ">=")] {
             if let Some(at) = limit {
                 values.push(at.into());
                 sql.push_str(&format!(" AND created_at {sign} ?{}", values.len()));
             }
         }
-        search::plan_for(&conn, "dictations", &q.text)?.add_to("dictations", ("text", "raw"), &mut sql, &mut values);
+        search::plan_for(&conn, "dictations", &q.text)?.add_to(
+            "dictations",
+            ("text", "raw"),
+            &mut sql,
+            &mut values,
+        );
         values.push(i64::from(q.limit).into());
         sql.push_str(&format!(" ORDER BY created_at DESC, row DESC LIMIT ?{}", values.len()));
         let mut select = conn.prepare_cached(&sql)?;
-        let found = select.query_map(rusqlite::params_from_iter(values), dictation)?.collect::<rusqlite::Result<_>>()?;
+        let found = select
+            .query_map(rusqlite::params_from_iter(values), dictation)?
+            .collect::<rusqlite::Result<_>>()?;
         Ok(found)
     }
 
@@ -246,14 +255,18 @@ impl Store {
     pub fn suggest_word(&self, id: &str) -> Result<Option<(String, String)>> {
         let edit: Option<(Option<String>, String)> = self
             .lock()
-            .query_row("SELECT edited_from, text FROM dictations WHERE id = ?1 AND deleted_at IS NULL", [id], |r| {
-                Ok((r.get(0)?, r.get(1)?))
-            })
+            .query_row(
+                "SELECT edited_from, text FROM dictations WHERE id = ?1 AND deleted_at IS NULL",
+                [id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
             .optional()?;
         let Some((Some(before), after)) = edit else { return Ok(None) };
         let Some((heard, word)) = marks::one_swap(&before, &after) else { return Ok(None) };
         let known = self.words()?.iter().any(|w| {
-            w.word == word && (text::fold(&heard) == text::fold(&word) || w.heard.iter().any(|h| text::fold(h) == text::fold(&heard)))
+            w.word == word
+                && (text::fold(&heard) == text::fold(&word)
+                    || w.heard.iter().any(|h| text::fold(h) == text::fold(&heard)))
         });
         Ok((!known).then_some((heard, word)))
     }
@@ -329,17 +342,26 @@ impl Store {
             let failed = cutoff.min(now_ms - DAY_MS);
             let old = "deleted_at IS NULL AND status <> 'pending'
                        AND created_at < CASE status WHEN 'failed' THEN ?2 ELSE ?1 END";
-            audio.extend(ids(&tx, &format!("SELECT id FROM dictations WHERE {old} AND has_audio"), &[&cutoff, &failed])?);
+            audio.extend(ids(
+                &tx,
+                &format!("SELECT id FROM dictations WHERE {old} AND has_audio"),
+                &[&cutoff, &failed],
+            )?);
             tx.execute(&format!("DELETE FROM dictations WHERE {old}"), [cutoff, failed])?;
         }
 
         if let Some(cutoff) = audio_cutoff(privacy.audio, now_ms) {
-            let waiting = if privacy.audio == AudioRetention::UntilWritten { "'pending', 'failed'" } else { "'pending'" };
+            let waiting = if privacy.audio == AudioRetention::UntilWritten {
+                "'pending', 'failed'"
+            } else {
+                "'pending'"
+            };
             let old = format!("has_audio AND created_at < ?1 AND status NOT IN ({waiting})");
             audio.extend(ids(&tx, &format!("SELECT id FROM dictations WHERE {old}"), &[&cutoff])?);
             tx.execute(&format!("UPDATE dictations SET has_audio = 0 WHERE {old}"), [cutoff])?;
             // An empty transcript means the words of this recording are not safe yet.
-            let written = if privacy.audio == AudioRetention::UntilWritten { " AND transcript <> ''" } else { "" };
+            let written =
+                if privacy.audio == AudioRetention::UntilWritten { " AND transcript <> ''" } else { "" };
             let old = format!("has_audio AND created_at < ?1{written}");
             audio.extend(ids(&tx, &format!("SELECT id FROM note_recordings WHERE {old}"), &[&cutoff])?);
             tx.execute(&format!("UPDATE note_recordings SET has_audio = 0 WHERE {old}"), [cutoff])?;

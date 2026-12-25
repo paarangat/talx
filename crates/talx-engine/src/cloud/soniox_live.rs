@@ -44,12 +44,8 @@ impl Live {
         let mut start = hints(request);
         start.insert(
             "model".into(),
-            if request.model.is_empty() {
-                facts(ProviderId::Soniox).speech_model
-            } else {
-                request.model
-            }
-            .into(),
+            if request.model.is_empty() { facts(ProviderId::Soniox).speech_model } else { request.model }
+                .into(),
         );
         start.insert("audio_format".into(), "pcm_s16le".into());
         start.insert("sample_rate".into(), crate::RATE.into());
@@ -67,11 +63,7 @@ impl Live {
                 .filter(|_| !heard.text.is_empty());
             Ok(heard)
         });
-        Self {
-            sound: Some(sound),
-            listening,
-            failed: None,
-        }
+        Self { sound: Some(sound), listening, failed: None }
     }
 
     /// Waits for the listening task, which has ended or is about to.
@@ -93,11 +85,7 @@ impl LiveCloud for Live {
                 .iter()
                 .flat_map(|s| ((s.clamp(-1.0, 1.0) * 32767.0).round() as i16).to_le_bytes())
                 .collect();
-            if self
-                .sound
-                .as_ref()
-                .is_none_or(|sound| sound.send(bytes).is_err())
-            {
+            if self.sound.as_ref().is_none_or(|sound| sound.send(bytes).is_err()) {
                 // Nobody is listening any more, so the reason is there.
                 return self.result().await.and(Err(lost()));
             }
@@ -134,10 +122,7 @@ async fn follow(
     let mut socket = tokio::time::timeout(CONNECT, connect(account))
         .await
         .unwrap_or_else(|_| Err(http::too_slow(account.name)))?;
-    socket
-        .send(Message::text(start))
-        .await
-        .map_err(|_| lost())?;
+    socket.send(Message::text(start)).await.map_err(|_| lost())?;
 
     let mut heard = Heard::default();
     let mut speaking = true;
@@ -192,25 +177,15 @@ async fn follow(
 async fn connect(account: &Account) -> Result<WebSocketStream<Upgraded>> {
     let key = generate_key();
     let request = account
-        .request(
-            Method::GET,
-            &format!("{}/transcribe-websocket", account.second),
-        )?
+        .request(Method::GET, &format!("{}/transcribe-websocket", account.second))?
         .header("connection", "Upgrade")
         .header("upgrade", "websocket")
         .header("sec-websocket-version", "13")
         .header("sec-websocket-key", &key);
-    let response = request
-        .send()
-        .await
-        .map_err(|error| http::broken(account.name, &error))?;
+    let response = request.send().await.map_err(|error| http::broken(account.name, &error))?;
     let status = response.status();
     if status != StatusCode::SWITCHING_PROTOCOLS {
-        return Err(http::explain(
-            account.name,
-            status.as_u16(),
-            &response.text().await.unwrap_or_default(),
-        ));
+        return Err(http::explain(account.name, status.as_u16(), &response.text().await.unwrap_or_default()));
     }
     if response
         .headers()
@@ -234,19 +209,14 @@ impl Heard {
     /// Returns whether the words changed.
     fn take(&mut self, answer: &Value) -> bool {
         let before = (self.settled.len(), std::mem::take(&mut self.moving));
-        for token in answer["tokens"]
-            .as_array()
-            .map(Vec::as_slice)
-            .unwrap_or_default()
-        {
+        for token in answer["tokens"].as_array().map(Vec::as_slice).unwrap_or_default() {
             if matches!(token["text"].as_str(), Some("<fin>" | "<end>")) {
                 continue;
             }
             if token["is_final"] == true {
                 self.settled.push_str(self.spoken.add(token));
             } else {
-                self.moving
-                    .push_str(token["text"].as_str().unwrap_or_default());
+                self.moving.push_str(token["text"].as_str().unwrap_or_default());
             }
         }
         (self.settled.len(), &self.moving) != (before.0, &before.1)
@@ -254,23 +224,12 @@ impl Heard {
 
     fn words(&self) -> LiveWords {
         let settled = self.settled.trim_start().to_owned();
-        let moving = if settled.is_empty() {
-            self.moving.trim_start()
-        } else {
-            &self.moving
-        };
-        LiveWords {
-            moving: moving.to_owned(),
-            settled,
-        }
+        let moving = if settled.is_empty() { self.moving.trim_start() } else { &self.moving };
+        LiveWords { moving: moving.to_owned(), settled }
     }
 
     fn transcript(self) -> Transcript {
         let text = format!("{}{}", self.settled, self.moving).trim().to_owned();
-        Transcript {
-            text,
-            language: self.spoken.most(),
-            engine: facts(ProviderId::Soniox).engine.to_owned(),
-        }
+        Transcript { text, language: self.spoken.most(), engine: facts(ProviderId::Soniox).engine.to_owned() }
     }
 }

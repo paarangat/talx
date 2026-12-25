@@ -14,13 +14,15 @@ pub fn checked(mut s: Settings, before: &Settings) -> Result<Settings, Problem> 
     s.general.typing_wpm = s.general.typing_wpm.clamp(10, 250);
     let distance = |scale: &f32| (scale - s.appearance.text_scale).abs();
     // "Not a number" is as far from one as from the others, so it becomes the normal size.
-    s.appearance.text_scale = TEXT_SCALES.into_iter().reduce(|a, b| if distance(&b) < distance(&a) { b } else { a }).unwrap_or(1.0);
+    s.appearance.text_scale =
+        TEXT_SCALES.into_iter().reduce(|a, b| if distance(&b) < distance(&a) { b } else { a }).unwrap_or(1.0);
 
     let capture = &mut s.capture;
     capture.microphone = capture.microphone.take().filter(|id| !id.is_empty());
     capture.stop_after_silence_secs = capture.stop_after_silence_secs.min(600);
     capture.pause_writes_after_ms = capture.pause_writes_after_ms.clamp(400, 10_000);
-    capture.sound_volume = if capture.sound_volume.is_nan() { 0.5 } else { capture.sound_volume.clamp(0.0, 1.0) };
+    capture.sound_volume =
+        if capture.sound_volume.is_nan() { 0.5 } else { capture.sound_volume.clamp(0.0, 1.0) };
     s.speech.keep_ready_minutes = s.speech.keep_ready_minutes.min(24 * 60);
     clean_list(&mut s.speech.languages);
     clean_list(&mut s.privacy.private_apps);
@@ -138,7 +140,8 @@ mod tests {
 
     #[test]
     fn lists_lose_blanks_and_doubles() {
-        let s = saved(|s| s.speech.languages = vec![" en".into(), "".into(), "hi".into(), "en".into()]).unwrap();
+        let s =
+            saved(|s| s.speech.languages = vec![" en".into(), "".into(), "hi".into(), "en".into()]).unwrap();
         assert_eq!(s.speech.languages, ["en", "hi"]);
     }
 
@@ -147,7 +150,10 @@ mod tests {
         assert!(saved(|s| s.writing.base_url = "file:///etc/passwd".into()).is_err());
         assert!(saved(|s| s.writing.base_url = " http://localhost:11434 ".into()).is_ok());
         assert!(saved(|s| s.notes.markdown_folder = Some("notes".into())).is_err());
-        assert_eq!(saved(|s| s.notes.markdown_folder = Some(" ".into())).unwrap().notes.markdown_folder, None);
+        assert_eq!(
+            saved(|s| s.notes.markdown_folder = Some(" ".into())).unwrap().notes.markdown_folder,
+            None
+        );
     }
 
     #[test]

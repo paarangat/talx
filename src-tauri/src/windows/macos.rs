@@ -44,11 +44,8 @@ pub fn opened_at_login() -> bool {
 }
 
 pub fn build_pill(app: &AppHandle) -> tauri::Result<()> {
-    let everywhere = CollectionBehavior::new()
-        .can_join_all_spaces()
-        .full_screen_auxiliary()
-        .stationary()
-        .ignores_cycle();
+    let everywhere =
+        CollectionBehavior::new().can_join_all_spaces().full_screen_auxiliary().stationary().ignores_cycle();
     let panel = PanelBuilder::<_, panel::PillPanel<_>>::new(app, pill::LABEL)
         .url(pill::page())
         .with_window(pill::dress)

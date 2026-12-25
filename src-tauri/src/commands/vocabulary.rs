@@ -102,7 +102,8 @@ pub fn delete_style(talx: App<'_>, id: String) -> Answer<()> {
 #[command]
 pub async fn preview_style(talx: App<'_>, style: Style, sample: String) -> Answer<StylePreview> {
     let settings = talx.settings();
-    let job = Job { heard: &sample, language: None, style: &style, strength: style.strength, settings: &settings };
+    let job =
+        Job { heard: &sample, language: None, style: &style, strength: style.strength, settings: &settings };
     let cleaned = tidy(&*talx.world, &talx.store, job, || {}).await.cleaned;
     Ok(StylePreview { marks: cleaned.marks, text: cleaned.text })
 }

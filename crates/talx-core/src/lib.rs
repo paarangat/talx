@@ -8,7 +8,6 @@ mod language;
 pub mod marks;
 pub mod prompt;
 pub mod shortcuts;
-pub mod spoken;
 pub mod stats;
 #[cfg(feature = "store")]
 pub mod store;

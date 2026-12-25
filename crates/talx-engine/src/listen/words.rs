@@ -85,8 +85,14 @@ mod tests {
 
     #[test]
     fn spaces_go_where_the_language_wants_them() {
-        assert_eq!(joined(&["Hello there.", " How are you? ", "", "Fine."]), "Hello there. How are you? Fine.");
-        assert_eq!(joined(&["今日はいい天気です。", "散歩に行きます", "コーヒー"]), "今日はいい天気です。散歩に行きますコーヒー");
+        assert_eq!(
+            joined(&["Hello there.", " How are you? ", "", "Fine."]),
+            "Hello there. How are you? Fine."
+        );
+        assert_eq!(
+            joined(&["今日はいい天気です。", "散歩に行きます", "コーヒー"]),
+            "今日はいい天気です。散歩に行きますコーヒー"
+        );
         assert_eq!(joined(&["안녕하세요.", "반갑습니다."]), "안녕하세요. 반갑습니다.");
         assert_eq!(joined(&["नमस्ते।", "आप कैसे हैं?"]), "नमस्ते। आप कैसे हैं?");
         assert_eq!(joined(&["สวัสดี", "ครับ"]), "สวัสดีครับ");
@@ -94,7 +100,9 @@ mod tests {
 
     #[test]
     fn video_endings_are_known_and_real_words_are_not_touched() {
-        for invented in ["Thanks for watching!", " Untertitel der Amara.org-Community", "ご視聴ありがとうございました。"] {
+        for invented in
+            ["Thanks for watching!", " Untertitel der Amara.org-Community", "ご視聴ありがとうございました。"]
+        {
             assert!(is_invented(invented), "{invented}");
         }
         for real in ["Thank you.", "Thanks for watching the kids", "Yes", ""] {

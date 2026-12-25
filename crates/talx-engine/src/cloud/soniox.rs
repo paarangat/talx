@@ -15,11 +15,7 @@ use std::time::Duration;
 const MODEL: &str = "stt-async-v6";
 const QUICK: Duration = Duration::from_secs(15);
 
-pub(super) async fn hear(
-    account: &Account,
-    sound: &Sound,
-    request: &CloudRequest<'_>,
-) -> Result<Heard> {
+pub(super) async fn hear(account: &Account, sound: &Sound, request: &CloudRequest<'_>) -> Result<Heard> {
     let limit = http::patience(sound.seconds);
     tokio::time::timeout(limit, upload_and_wait(account, sound, request, limit))
         .await
@@ -33,15 +29,10 @@ async fn upload_and_wait(
     limit: Duration,
 ) -> Result<Heard> {
     let name = account.name;
-    let mut leftovers = Leftovers {
-        account: account.clone(),
-        paths: vec![],
-    };
+    let mut leftovers = Leftovers { account: account.clone(), paths: vec![] };
 
     let file = http::ask(name, limit, || {
-        Ok(account
-            .post("/files")?
-            .multipart(Form::new().part("file", flac_part(sound)?)))
+        Ok(account.post("/files")?.multipart(Form::new().part("file", flac_part(sound)?)))
     })
     .await?;
     let file = id(&file, name)?;
@@ -50,10 +41,7 @@ async fn upload_and_wait(
     let mut job = hints(request);
     job.insert("model".into(), MODEL.into());
     job.insert("file_id".into(), file.into());
-    let job = http::ask(name, QUICK, || {
-        Ok(account.post("/transcriptions")?.json(&job))
-    })
-    .await?;
+    let job = http::ask(name, QUICK, || Ok(account.post("/transcriptions")?.json(&job))).await?;
     let job = format!("/transcriptions/{}", id(&job, name)?);
     leftovers.paths.insert(0, job.clone());
 
@@ -64,26 +52,17 @@ async fn upload_and_wait(
             Some("completed") => break,
             Some("error") => {
                 log::warn!("{name} could not finish a recording");
-                return Err(http::explain(
-                    name,
-                    400,
-                    state["error_type"].as_str().unwrap_or_default(),
-                ));
+                return Err(http::explain(name, 400, state["error_type"].as_str().unwrap_or_default()));
             }
             _ => tokio::time::sleep(pause).await,
         }
         pause = (pause * 3 / 2).min(Duration::from_secs(2));
     }
     let transcript = http::ask(name, QUICK, || account.get(&format!("{job}/transcript"))).await?;
-    let tokens = transcript["tokens"]
-        .as_array()
-        .ok_or_else(|| http::unreadable(name))?;
+    let tokens = transcript["tokens"].as_array().ok_or_else(|| http::unreadable(name))?;
     let mut spoken = Spoken::default();
     let text = tokens.iter().map(|token| spoken.add(token)).collect();
-    Ok(Heard {
-        text,
-        language: spoken.most(),
-    })
+    Ok(Heard { text, language: spoken.most() })
 }
 
 /// The settings both ways of listening share.
@@ -102,12 +81,9 @@ pub(super) fn hints(request: &CloudRequest<'_>) -> Map<String, Value> {
 
 fn id<'a>(answer: &'a Value, name: &str) -> Result<&'a str> {
     // It becomes part of an address, so nothing but the letters of an id gets through.
-    let id = answer["id"].as_str().filter(|id| {
-        !id.is_empty()
-            && id
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
-    });
+    let id = answer["id"]
+        .as_str()
+        .filter(|id| !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'));
     id.ok_or_else(|| http::unreadable(name))
 }
 
@@ -125,10 +101,7 @@ impl Spoken {
         text
     }
     pub fn most(self) -> Option<String> {
-        self.0
-            .into_iter()
-            .max_by_key(|(_, count)| *count)
-            .map(|(language, _)| language)
+        self.0.into_iter().max_by_key(|(_, count)| *count).map(|(language, _)| language)
     }
 }
 
@@ -147,19 +120,9 @@ impl Drop for Leftovers {
         runtime.spawn(async move {
             for path in paths {
                 let url = format!("{}{path}", account.base);
-                let sent = async {
-                    account
-                        .request(Method::DELETE, &url)
-                        .ok()?
-                        .timeout(QUICK)
-                        .send()
-                        .await
-                        .ok()
-                };
-                if !sent
-                    .await
-                    .is_some_and(|response| response.status().is_success())
-                {
+                let sent =
+                    async { account.request(Method::DELETE, &url).ok()?.timeout(QUICK).send().await.ok() };
+                if !sent.await.is_some_and(|response| response.status().is_success()) {
                     log::warn!("Soniox did not confirm that a recording was deleted");
                 }
             }

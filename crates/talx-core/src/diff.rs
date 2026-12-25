@@ -106,10 +106,8 @@ fn anchors(old: &[&str], new: &[&str]) -> Vec<(usize, usize)> {
         seen
     }
     let in_new = once(new);
-    let mut pairs: Vec<(usize, usize)> = once(old)
-        .into_iter()
-        .filter_map(|(p, a)| Some((a?, in_new.get(p).copied().flatten()?)))
-        .collect();
+    let mut pairs: Vec<(usize, usize)> =
+        once(old).into_iter().filter_map(|(p, a)| Some((a?, in_new.get(p).copied().flatten()?))).collect();
     pairs.sort_unstable();
 
     // Longest increasing run of positions in `new`.

@@ -23,30 +23,16 @@ pub(super) async fn hear(
         fields.extend(codes.map(|other| ("secondary_language_codes", other)));
     }
     // More than 100 terms makes every recording cost at least 20 seconds.
-    fields.extend(
-        words(request.vocabulary, 100, 2000)
-            .into_iter()
-            .map(|word| ("keyterms", word.to_owned())),
-    );
+    fields.extend(words(request.vocabulary, 100, 2000).into_iter().map(|word| ("keyterms", word.to_owned())));
 
     let answer = http::ask(account.name, http::patience(sound.seconds), || {
-        let form = fields.iter().fold(Form::new(), |form, (name, value)| {
-            form.text(*name, value.clone())
-        });
-        Ok(account
-            .post("/speech-to-text")?
-            .multipart(form.part("file", flac_part(sound)?)))
+        let form = fields.iter().fold(Form::new(), |form, (name, value)| form.text(*name, value.clone()));
+        Ok(account.post("/speech-to-text")?.multipart(form.part("file", flac_part(sound)?)))
     })
     .await?;
-    let text = answer
-        .get("text")
-        .and_then(Value::as_str)
-        .ok_or_else(|| http::unreadable(account.name))?;
+    let text = answer.get("text").and_then(Value::as_str).ok_or_else(|| http::unreadable(account.name))?;
     Ok(Heard {
         text: text.to_owned(),
-        language: answer
-            .get("language_code")
-            .and_then(Value::as_str)
-            .map(str::to_owned),
+        language: answer.get("language_code").and_then(Value::as_str).map(str::to_owned),
     })
 }

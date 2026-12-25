@@ -52,7 +52,12 @@ impl Handle {
     pub fn stop(mut self) -> Recording {
         let _ = self.events.send(Event::Stop);
         let recording = self.thread.take().and_then(|thread| thread.join().ok());
-        recording.unwrap_or_else(|| Recording { path: None, duration_ms: 0, levels: Vec::new(), samples: Arc::default() })
+        recording.unwrap_or_else(|| Recording {
+            path: None,
+            duration_ms: 0,
+            levels: Vec::new(),
+            samples: Arc::default(),
+        })
     }
 }
 
@@ -71,7 +76,9 @@ pub(super) fn start(source: Source, keep: Keep, path: Option<&Path>, on: On) -> 
     let spool = path.map(|path| {
         Spool::start(path, move |error| {
             let message = match error.kind() {
-                std::io::ErrorKind::StorageFull => "Your disk is full. Talx keeps recording, but free some space before you stop.",
+                std::io::ErrorKind::StorageFull => {
+                    "Your disk is full. Talx keeps recording, but free some space before you stop."
+                }
                 _ => "Talx cannot save this recording to your disk. It keeps recording and tries again.",
             };
             trouble(Captured::NotSaved(problem(ProblemKind::StorageFull, message)));
@@ -102,7 +109,10 @@ pub(super) fn start(source: Source, keep: Keep, path: Option<&Path>, on: On) -> 
         Some(mic) => session.attach(mic),
         None => session.open(None),
     }
-    let thread = std::thread::Builder::new().name("talx-recording".into()).spawn(move || session.run(&incoming)).map_err(cannot_start)?;
+    let thread = std::thread::Builder::new()
+        .name("talx-recording".into())
+        .spawn(move || session.run(&incoming))
+        .map_err(cannot_start)?;
     Ok(Handle { events, thread: Some(thread) })
 }
 
@@ -171,7 +181,10 @@ impl Session {
     fn failed(&mut self, error: &Error) {
         log::warn!("microphone: {:?}", error.kind());
         let mic = self.mic.take();
-        let hopeless = matches!(error.kind(), ErrorKind::DeviceLost | ErrorKind::PermissionDenied | ErrorKind::DeviceBusy);
+        let hopeless = matches!(
+            error.kind(),
+            ErrorKind::DeviceLost | ErrorKind::PermissionDenied | ErrorKind::DeviceBusy
+        );
         if !hopeless && !self.retried {
             // For example a changed sample rate or a restarted sound server.
             self.retried = true;
@@ -321,7 +334,8 @@ mod tests {
 
         fn play(&self, seconds: f32, volume: f32) {
             for part in 0..(seconds * 100.0) as usize {
-                let sound: Vec<f32> = (0..960).map(|i| volume * ((part * 480 + i / 2) as f32 * 0.05).sin().max(0.01)).collect();
+                let sound: Vec<f32> =
+                    (0..960).map(|i| volume * ((part * 480 + i / 2) as f32 * 0.05).sin().max(0.01)).collect();
                 assert!(self.mic.push(&sound));
                 std::thread::sleep(Duration::from_millis(1));
             }

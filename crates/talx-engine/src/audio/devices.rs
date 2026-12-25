@@ -104,12 +104,20 @@ fn link(device: &InputDevice) -> Link {
 
 #[cfg(target_os = "macos")]
 fn link(device: &InputDevice) -> Link {
-    use objc2_core_audio::{kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE, kAudioDeviceTransportTypeBuiltIn};
+    use objc2_core_audio::{
+        kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE,
+        kAudioDeviceTransportTypeBuiltIn,
+    };
 
     // The id is "coreaudio:<device UID>".
     let uid = device.id.split_once(':').map_or(device.id.as_str(), |(_, uid)| uid);
     match super::transport_macos::transport(uid) {
-        Some(transport) if transport == kAudioDeviceTransportTypeBluetooth || transport == kAudioDeviceTransportTypeBluetoothLE => Link::Bluetooth,
+        Some(transport)
+            if transport == kAudioDeviceTransportTypeBluetooth
+                || transport == kAudioDeviceTransportTypeBluetoothLE =>
+        {
+            Link::Bluetooth
+        }
         Some(transport) if transport == kAudioDeviceTransportTypeBuiltIn => Link::BuiltIn,
         _ => Link::Other,
     }
@@ -125,8 +133,16 @@ mod tests {
 
     #[test]
     fn a_headset_is_only_used_when_picked_by_hand() {
-        let all = [mic("usb", false, false, false), mic("laptop", false, false, true), mic("buds", true, true, false)];
-        let mut capture = CaptureSettings { microphone: None, avoid_bluetooth: true, ..talx_core::Settings::default().capture };
+        let all = [
+            mic("usb", false, false, false),
+            mic("laptop", false, false, true),
+            mic("buds", true, true, false),
+        ];
+        let mut capture = CaptureSettings {
+            microphone: None,
+            avoid_bluetooth: true,
+            ..talx_core::Settings::default().capture
+        };
         assert_eq!(choose(&capture, &all).unwrap().id, "laptop");
         assert_eq!(choose(&capture, &all[2..]).unwrap().id, "buds", "better a headset than nothing");
 

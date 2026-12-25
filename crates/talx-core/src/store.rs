@@ -119,21 +119,24 @@ fn prepare(conn: &Connection) -> Result<()> {
     conn.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(()))?;
     // FULL: a dictation that was reported as saved survives a power cut.
     // secure_delete: deleted words are overwritten, not just unlinked.
-    conn.execute_batch(
-        "PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON; PRAGMA temp_store = MEMORY;",
-    )?;
+    conn.execute_batch("PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON; PRAGMA temp_store = MEMORY;")?;
     conn.query_row("PRAGMA secure_delete = ON", [], |_| Ok(()))?;
     conn.set_prepared_statement_cache_capacity(64);
     Ok(())
 }
 
 fn read_kv(conn: &Connection, key: &str) -> Result<Option<String>> {
-    Ok(conn.prepare_cached("SELECT value FROM kv WHERE key = ?1")?.query_row([key], |r| r.get(0)).optional()?)
+    Ok(conn
+        .prepare_cached("SELECT value FROM kv WHERE key = ?1")?
+        .query_row([key], |r| r.get(0))
+        .optional()?)
 }
 
 fn write_kv(conn: &Connection, key: &str, value: &str) -> Result<()> {
-    conn.prepare_cached("INSERT INTO kv (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = excluded.value")?
-        .execute([key, value])?;
+    conn.prepare_cached(
+        "INSERT INTO kv (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+    )?
+    .execute([key, value])?;
     Ok(())
 }
 
@@ -148,11 +151,6 @@ fn name_of<T: Serialize>(value: &T) -> Result<String> {
 /// Reads a stored name back; an unknown one, from a newer version say, becomes `otherwise`.
 fn named<T: DeserializeOwned>(name: &str, otherwise: T) -> T {
     serde_json::from_value(serde_json::Value::String(name.to_string())).unwrap_or(otherwise)
-}
-
-/// "?1, ?2, …" for `IN (…)`.
-fn placeholders(count: usize) -> String {
-    (1..=count).map(|n| format!("?{n}")).collect::<Vec<_>>().join(", ")
 }
 
 fn changed_one(rows: usize) -> Result<()> {

@@ -10,16 +10,9 @@ use std::collections::HashMap;
 use std::time::{Duration, Instant};
 use talx_core::{prompt::Prompt, Problem, ProblemKind, ProviderId, WritingSettings};
 
-pub(crate) async fn write(
-    engine: &Engine,
-    writing: &WritingSettings,
-    prompt: &Prompt,
-) -> Result<String> {
+pub(crate) async fn write(engine: &Engine, writing: &WritingSettings, prompt: &Prompt) -> Result<String> {
     let Some(provider) = writing.provider else {
-        return Err(problem(
-            ProblemKind::WritingModelMissing,
-            "Set up a writing model first.",
-        ));
+        return Err(problem(ProblemKind::WritingModelMissing, "Set up a writing model first."));
     };
     let account = open(engine, provider, &writing.base_url).await?;
     let model = match writing.model.trim() {
@@ -45,25 +38,16 @@ async fn open(engine: &Engine, provider: ProviderId, base_url: &str) -> Result<A
         if facts(provider).writing_model.is_empty() {
             return Err(problem(
                 ProblemKind::WritingModelMissing,
-                format!(
-                    "{} can listen but not write. Choose another writing model.",
-                    facts(provider).name
-                ),
+                format!("{} can listen but not write. Choose another writing model.", facts(provider).name),
             ));
         }
         return Account::open(keys, provider).await;
     }
-    let key = if keys.has(provider) {
-        Some(keys.require(provider, facts(provider).name).await?)
-    } else {
-        None
-    };
+    let key =
+        if keys.has(provider) { Some(keys.require(provider, facts(provider).name).await?) } else { None };
     let mut account = Account::server(provider, key, base_url)?;
     if provider == ProviderId::LlamaServer {
-        account.base = providers::llama_address()
-            .await
-            .unwrap_or(&account.base)
-            .to_owned();
+        account.base = providers::llama_address().await.unwrap_or(&account.base).to_owned();
     }
     Ok(account)
 }
@@ -79,10 +63,7 @@ async fn default_model(account: &Account) -> Result<String> {
     models.into_iter().next().ok_or_else(|| {
         problem(
             ProblemKind::WritingModelMissing,
-            format!(
-                "{} has no writing model yet. Add one there first.",
-                account.name
-            ),
+            format!("{} has no writing model yet. Add one there first.", account.name),
         )
     })
 }
@@ -90,8 +71,7 @@ async fn default_model(account: &Account) -> Result<String> {
 /// 12 seconds is all a dictation can wait. Long texts get more, and so does a server on this
 /// computer that may have to load its model first.
 fn limit(account: &Account, model: &str, prompt: &Prompt) -> Duration {
-    let writing =
-        Duration::from_secs(u64::from(prompt.max_tokens.saturating_sub(1000) / 50).min(108));
+    let writing = Duration::from_secs(u64::from(prompt.max_tokens.saturating_sub(1000) / 50).min(108));
     let first = match account.base.as_str() {
         base if !http::is_local(base) => 12,
         base if LOADED
@@ -126,30 +106,20 @@ async fn chat(account: &Account, model: &str, prompt: &Prompt) -> Result<String>
 
     let limit = limit(account, model, prompt);
     let send = |body: Value| async move {
-        http::exchange(account.name, limit, || {
-            Ok(account.post(chat_path(account.provider))?.json(&body))
-        })
-        .await
+        http::exchange(account.name, limit, || Ok(account.post(chat_path(account.provider))?.json(&body)))
+            .await
     };
     let answer = match send(body).await {
         // Not every model knows every setting. Writing without them beats not writing.
-        Err(Failure::Refused {
-            status: 400 | 422,
-            body,
-        }) if blames_a_setting(&body) => send(plain).await,
+        Err(Failure::Refused { status: 400 | 422, body }) if blames_a_setting(&body) => send(plain).await,
         answer => answer,
     };
     let answer = answer.map_err(|failure| failure.into_problem(account.name))?;
     if http::is_local(&account.base) {
-        LOADED
-            .lock()
-            .get_or_insert_default()
-            .insert(loaded_key(&account.base, model), Instant::now());
+        LOADED.lock().get_or_insert_default().insert(loaded_key(&account.base, model), Instant::now());
     }
 
-    let choice = answer
-        .pointer("/choices/0")
-        .ok_or_else(|| http::unreadable(account.name))?;
+    let choice = answer.pointer("/choices/0").ok_or_else(|| http::unreadable(account.name))?;
     let content = match &choice["message"]["content"] {
         Value::String(text) => text.clone(),
         Value::Array(parts) => text_of(parts),
@@ -203,15 +173,9 @@ fn tune(body: &mut Value, provider: ProviderId, model: &str, max_tokens: u32) {
 }
 
 fn blames_a_setting(body: &str) -> bool {
-    [
-        "reasoning",
-        "temperature",
-        "max_tokens",
-        "max_completion_tokens",
-        "thinking",
-    ]
-    .iter()
-    .any(|setting| body.contains(setting))
+    ["reasoning", "temperature", "max_tokens", "max_completion_tokens", "thinking"]
+        .iter()
+        .any(|setting| body.contains(setting))
 }
 
 /// Anthropic's own format: <https://platform.claude.com/docs/en/api/messages>.
@@ -226,19 +190,14 @@ async fn claude(account: &Account, model: &str, prompt: &Prompt) -> Result<Strin
     body["thinking"] = json!({ "type": "disabled" });
     let limit = limit(account, model, prompt);
     let send = |body: Value| async move {
-        http::exchange(account.name, limit, || {
-            Ok(account.post("/messages")?.json(&body))
-        })
-        .await
+        http::exchange(account.name, limit, || Ok(account.post("/messages")?.json(&body))).await
     };
     let answer = match send(body).await {
         Err(Failure::Refused { status: 400, body }) if blames_a_setting(&body) => send(plain).await,
         answer => answer,
     };
     let answer = answer.map_err(|failure| failure.into_problem(account.name))?;
-    let parts = answer["content"]
-        .as_array()
-        .ok_or_else(|| http::unreadable(account.name))?;
+    let parts = answer["content"].as_array().ok_or_else(|| http::unreadable(account.name))?;
     match answer["stop_reason"].as_str() {
         Some("max_tokens") => Err(cut_off(account.name)),
         Some("refusal") => Err(declined(account.name)),
@@ -247,23 +206,21 @@ async fn claude(account: &Account, model: &str, prompt: &Prompt) -> Result<Strin
 }
 
 fn text_of(parts: &[Value]) -> String {
-    parts
-        .iter()
-        .filter(|part| part["type"] == "text")
-        .filter_map(|part| part["text"].as_str())
-        .collect()
+    parts.iter().filter(|part| part["type"] == "text").filter_map(|part| part["text"].as_str()).collect()
 }
 
 /// Half an answer would lose the rest of what you said.
 fn cut_off(name: &str) -> Problem {
-    problem(ProblemKind::Unknown, format!("{name} stopped before the text was done. Try a shorter piece, or choose another writing model."))
+    problem(
+        ProblemKind::Unknown,
+        format!(
+            "{name} stopped before the text was done. Try a shorter piece, or choose another writing model."
+        ),
+    )
 }
 
 fn declined(name: &str) -> Problem {
-    problem(
-        ProblemKind::Unknown,
-        format!("{name} declined to write this. Choose another writing model."),
-    )
+    problem(ProblemKind::Unknown, format!("{name} declined to write this. Choose another writing model."))
 }
 
 /// Some models think out loud first. The opening tag is sometimes missing.
@@ -288,11 +245,7 @@ mod tests {
     use crate::http::test_server::{Reply, Server};
 
     fn prompt() -> Prompt {
-        Prompt {
-            system: "Tidy up.".into(),
-            user: "um hello".into(),
-            max_tokens: 100,
-        }
+        Prompt { system: "Tidy up.".into(), user: "um hello".into(), max_tokens: 100 }
     }
     fn says(content: &str) -> Reply {
         Reply::json(
@@ -342,34 +295,16 @@ mod tests {
                 json!({ "reasoning_effort": "none", "temperature": 0, "max_tokens": 2048 }),
                 "/chat/completions",
             ),
-            (
-                Custom,
-                "mine",
-                json!({ "temperature": 0, "max_tokens": 2048 }),
-                "/chat/completions",
-            ),
+            (Custom, "mine", json!({ "temperature": 0, "max_tokens": 2048 }), "/chat/completions"),
         ];
         for (provider, model, settings, path) in cases {
             let server = Server::start(vec![says("Hello.")]).await;
-            let answer = chat(
-                &Account::for_test(provider, server.url("")),
-                model,
-                &prompt(),
-            )
-            .await
-            .unwrap();
+            let answer = chat(&Account::for_test(provider, server.url("")), model, &prompt()).await.unwrap();
             assert_eq!(answer, "Hello.");
             let seen = &server.seen()[0];
             let mut expected = json!({ "model": model, "stream": false, "messages": [{ "role": "system", "content": "Tidy up." }, { "role": "user", "content": "um hello" }] });
-            expected
-                .as_object_mut()
-                .unwrap()
-                .extend(settings.as_object().unwrap().clone());
-            assert_eq!(
-                (seen.json(), seen.path.as_str()),
-                (expected, path),
-                "{provider:?}"
-            );
+            expected.as_object_mut().unwrap().extend(settings.as_object().unwrap().clone());
+            assert_eq!((seen.json(), seen.path.as_str()), (expected, path), "{provider:?}");
             assert_eq!(seen.headers["authorization"], "Bearer not-a-real-key");
         }
     }
@@ -383,12 +318,7 @@ mod tests {
         ])
         .await;
         let account = Account::for_test(ProviderId::Anthropic, server.url(""));
-        assert_eq!(
-            claude(&account, "claude-haiku-5-5", &prompt())
-                .await
-                .unwrap(),
-            "Hello."
-        );
+        assert_eq!(claude(&account, "claude-haiku-5-5", &prompt()).await.unwrap(), "Hello.");
         assert!(claude(&account, "claude-haiku-5-5", &prompt())
             .await
             .unwrap_err()
@@ -409,16 +339,13 @@ mod tests {
 
     #[tokio::test]
     async fn a_refused_setting_is_left_out_the_second_time() {
-        let refusal = r#"{"error":{"message":"Unsupported value: 'reasoning_effort' does not support 'none'"}}"#;
+        let refusal =
+            r#"{"error":{"message":"Unsupported value: 'reasoning_effort' does not support 'none'"}}"#;
         let server = Server::start(vec![Reply::json(400, refusal), says("Hello.")]).await;
         assert_eq!(
-            chat(
-                &Account::for_test(ProviderId::Openai, server.url("")),
-                "gpt-5-mini",
-                &prompt()
-            )
-            .await
-            .unwrap(),
+            chat(&Account::for_test(ProviderId::Openai, server.url("")), "gpt-5-mini", &prompt())
+                .await
+                .unwrap(),
             "Hello."
         );
         assert!(server.seen()[1].json().get("reasoning_effort").is_none());
@@ -426,61 +353,32 @@ mod tests {
 
     #[tokio::test]
     async fn half_an_answer_is_a_problem() {
-        let reply =
-            json!({ "choices": [{ "message": { "content": "Hel" }, "finish_reason": "length" }] });
+        let reply = json!({ "choices": [{ "message": { "content": "Hel" }, "finish_reason": "length" }] });
         let server = Server::start(vec![Reply::json(200, reply.to_string())]).await;
-        assert!(chat(
-            &Account::for_test(ProviderId::Groq, server.url("")),
-            "m",
-            &prompt()
-        )
-        .await
-        .unwrap_err()
-        .message
-        .contains("stopped before"));
+        assert!(chat(&Account::for_test(ProviderId::Groq, server.url("")), "m", &prompt())
+            .await
+            .unwrap_err()
+            .message
+            .contains("stopped before"));
     }
 
     #[test]
     fn thoughts_are_removed() {
-        assert_eq!(
-            without_thoughts("<think>\nhm\n</think>\n\nHello.", "X").unwrap(),
-            "Hello."
-        );
-        assert_eq!(
-            without_thoughts("hm\n</think>Hello.", "X").unwrap(),
-            "Hello."
-        );
+        assert_eq!(without_thoughts("<think>\nhm\n</think>\n\nHello.", "X").unwrap(), "Hello.");
+        assert_eq!(without_thoughts("hm\n</think>Hello.", "X").unwrap(), "Hello.");
         assert!(without_thoughts("<think>never done", "X").is_err());
     }
 
     #[test]
     fn the_first_call_to_this_computer_may_take_longer() {
         let account = |provider, base: &str| Account::for_test(provider, base.into());
-        let seconds = |account: &Account, max_tokens| {
-            limit(
-                account,
-                "m",
-                &Prompt {
-                    max_tokens,
-                    ..prompt()
-                },
-            )
-            .as_secs()
-        };
-        assert_eq!(
-            seconds(&account(ProviderId::Groq, "https://api.example.com"), 500),
-            12
-        );
-        assert_eq!(
-            seconds(&account(ProviderId::Groq, "https://api.example.com"), 2000),
-            32
-        );
+        let seconds =
+            |account: &Account, max_tokens| limit(account, "m", &Prompt { max_tokens, ..prompt() }).as_secs();
+        assert_eq!(seconds(&account(ProviderId::Groq, "https://api.example.com"), 500), 12);
+        assert_eq!(seconds(&account(ProviderId::Groq, "https://api.example.com"), 2000), 32);
         let ollama = account(ProviderId::Ollama, "http://localhost:1/v1");
         assert_eq!(seconds(&ollama, 500), 60);
-        LOADED
-            .lock()
-            .get_or_insert_default()
-            .insert(loaded_key(&ollama.base, "m"), Instant::now());
+        LOADED.lock().get_or_insert_default().insert(loaded_key(&ollama.base, "m"), Instant::now());
         assert_eq!(seconds(&ollama, 500), 20);
     }
 }

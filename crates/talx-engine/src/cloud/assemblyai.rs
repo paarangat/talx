@@ -28,21 +28,10 @@ pub(super) async fn hear(
             .mime_str("application/json")
             .map_err(|_| http::unreadable(account.name))?;
         // The settings have to come before the sound.
-        let form = Form::new()
-            .part("config", config)
-            .part("audio", flac_part(sound)?);
-        Ok(account
-            .post("/transcribe")?
-            .header("X-AAI-Model", model)
-            .multipart(form))
+        let form = Form::new().part("config", config).part("audio", flac_part(sound)?);
+        Ok(account.post("/transcribe")?.header("X-AAI-Model", model).multipart(form))
     })
     .await?;
-    let text = answer
-        .get("text")
-        .and_then(Value::as_str)
-        .ok_or_else(|| http::unreadable(account.name))?;
-    Ok(Heard {
-        text: text.to_owned(),
-        language: None,
-    })
+    let text = answer.get("text").and_then(Value::as_str).ok_or_else(|| http::unreadable(account.name))?;
+    Ok(Heard { text: text.to_owned(), language: None })
 }

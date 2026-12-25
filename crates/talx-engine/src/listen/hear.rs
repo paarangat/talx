@@ -25,11 +25,15 @@ async fn on_device(engine: &Engine, request: &Request, segment: &Segment) -> Res
     let only = if let [only] = &chosen[..] { Some(only.as_str()) } else { None };
     let heard = local.transcribe(model, segment.samples.clone(), only, &request.vocabulary).await?;
     // Mistaken for a language you do not speak, so the words are wrong too.
-    let mistaken = chosen.len() > 1 && heard.language.as_deref().is_some_and(|heard| !chosen.iter().any(|one| base(one) == base(heard)));
+    let mistaken = chosen.len() > 1
+        && heard.language.as_deref().is_some_and(|heard| !chosen.iter().any(|one| base(one) == base(heard)));
     if !mistaken {
         return Ok(heard);
     }
-    Ok(local.transcribe(model, segment.samples.clone(), Some(&chosen[0]), &request.vocabulary).await.unwrap_or(heard))
+    Ok(local
+        .transcribe(model, segment.samples.clone(), Some(&chosen[0]), &request.vocabulary)
+        .await
+        .unwrap_or(heard))
 }
 
 /// "pt-BR" is "pt".

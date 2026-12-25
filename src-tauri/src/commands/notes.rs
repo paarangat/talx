@@ -1,4 +1,4 @@
-use super::{aside, wrong, write_file, Answer, App};
+use super::{aside, write_file, wrong, Answer, App};
 use crate::app::Talx;
 use crate::notes;
 use crate::session::{ask, no_writing_model, store_problem, tidy, Job};
@@ -73,7 +73,10 @@ pub async fn act_on_note(talx: App<'_>, id: String, action: NoteAction) -> Answe
     if note.markdown.trim().is_empty() {
         return Err(wrong("This note is still empty. Write or say something first."));
     }
-    ask(&*talx.world, &settings.writing, &prompt::note(action, &note.title, &note.markdown)).await
+    let answer =
+        ask(&*talx.world, &settings.writing, &prompt::note(action, &note.title, &note.markdown)).await?;
+    // The page says it in its own words when there is nothing to show.
+    Ok(if answer.trim_end_matches('.') == prompt::NOTHING { String::new() } else { answer })
 }
 
 #[command]

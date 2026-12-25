@@ -183,7 +183,8 @@ impl Runner {
         let take = Arc::new(Take::new(id, mode, target, settings.clone(), style, keep, false, row));
 
         world.warm(&settings.speech);
-        let piece_after = (mode == SessionMode::KeepListening).then_some(settings.capture.pause_writes_after_ms);
+        let piece_after =
+            (mode == SessionMode::KeepListening).then_some(settings.capture.pause_writes_after_ms);
         let ear = world.listen(desk.request(&settings, piece_after), self.on_heard(&take));
         let ear: SharedEar = Arc::new(Mutex::new(Some(ear)));
         match world.record(&settings.capture, path.as_deref(), self.on_captured(id, ear.clone())) {
@@ -220,7 +221,10 @@ impl Runner {
                 let message = format!(
                     "No sound is coming from {microphone}. Check that it is not muted, or choose another microphone."
                 );
-                (desk.tell)(Event::Trouble { take: id, problem: problem(ProblemKind::MicrophoneSilent, message) });
+                (desk.tell)(Event::Trouble {
+                    take: id,
+                    problem: problem(ProblemKind::MicrophoneSilent, message),
+                });
             }
             Captured::NotSaved(problem) => (desk.tell)(Event::Trouble { take: id, problem }),
             Captured::Lost(problem) => (desk.tell)(Event::Lost { take: id, problem }),
@@ -264,7 +268,9 @@ impl Runner {
                     desk.world.changed(Changed::Notes);
                     (desk.tell)(Event::NoteReady { take: id, note_id: note.id });
                 }
-                Err(e) => return (desk.tell)(Event::Refused { take: id, problem: super::desk::store_problem(e) }),
+                Err(e) => {
+                    return (desk.tell)(Event::Refused { take: id, problem: super::desk::store_problem(e) })
+                }
             }
         }
         if let Some(problem) = desk.save(&take) {

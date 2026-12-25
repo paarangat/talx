@@ -104,7 +104,8 @@ CREATE TABLE styles (
 fn index(table: &str, first: &str, second: &str) -> String {
     let fts = format!("{table}_fts");
     let remove = format!("INSERT INTO {fts} ({fts}, rowid, {first}, {second}) VALUES ('delete', old.row, old.{first}, old.{second});");
-    let add = format!("INSERT INTO {fts} (rowid, {first}, {second}) VALUES (new.row, new.{first}, new.{second});");
+    let add =
+        format!("INSERT INTO {fts} (rowid, {first}, {second}) VALUES (new.row, new.{first}, new.{second});");
     format!(
         "CREATE VIRTUAL TABLE {fts} USING fts5 ({first}, {second}, content = '{table}', content_rowid = 'row',
            tokenize = \"unicode61 remove_diacritics 2 categories 'L* N* Co Mn Mc'\", prefix = '2 3');

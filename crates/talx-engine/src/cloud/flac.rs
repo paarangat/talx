@@ -6,10 +6,7 @@ const BLOCK: usize = 4096;
 const MAX_RICE: u32 = 14;
 
 pub(super) fn encode(samples: &[f32]) -> Vec<u8> {
-    let sound: Vec<i32> = samples
-        .iter()
-        .map(|s| (s.clamp(-1.0, 1.0) * 32767.0).round() as i32)
-        .collect();
+    let sound: Vec<i32> = samples.iter().map(|s| (s.clamp(-1.0, 1.0) * 32767.0).round() as i32).collect();
     let mut file = stream_info(sound.len() as u64);
     file.reserve(sound.len());
     for (number, block) in sound.chunks(BLOCK).enumerate() {
@@ -84,10 +81,7 @@ fn best_prediction(block: &[i32]) -> (usize, Vec<i32>) {
 
 /// Rice codes, with the block cut into as many equal parts as pays off.
 fn put_residual(out: &mut Bits, residual: &[i32], order: usize, block: usize) {
-    let folded: Vec<u32> = residual
-        .iter()
-        .map(|&r| ((r << 1) ^ (r >> 31)) as u32)
-        .collect();
+    let folded: Vec<u32> = residual.iter().map(|&r| ((r << 1) ^ (r >> 31)) as u32).collect();
     let cut = |parts: usize| -> Vec<(u32, &[u32])> {
         let size = block / parts;
         let mut rest = &folded[..];
@@ -99,12 +93,8 @@ fn put_residual(out: &mut Bits, residual: &[i32], order: usize, block: usize) {
             })
             .collect()
     };
-    let cost = |parts: &[(u32, &[u32])]| {
-        parts
-            .iter()
-            .map(|(k, values)| 4 + rice_bits(values, *k))
-            .sum::<u64>()
-    };
+    let cost =
+        |parts: &[(u32, &[u32])]| parts.iter().map(|(k, values)| 4 + rice_bits(values, *k)).sum::<u64>();
     let (power, parts) = (0..=5)
         .filter(|power| block.is_multiple_of(1 << power) && block >> power > order)
         .map(|power| (power, cut(1 << power)))
@@ -137,10 +127,7 @@ fn rice_parameter(values: &[u32]) -> u32 {
 }
 
 fn rice_bits(values: &[u32], k: u32) -> u64 {
-    values
-        .iter()
-        .map(|&v| u64::from(v >> k) + 1 + u64::from(k))
-        .sum()
+    values.iter().map(|&v| u64::from(v >> k) + 1 + u64::from(k)).sum()
 }
 
 fn number_like_utf8(out: &mut Bits, number: u32) {
@@ -163,11 +150,7 @@ fn crc(bytes: &[u8], polynomial: u32, width: u32) -> u64 {
     for &byte in bytes {
         sum ^= u32::from(byte) << (width - 8);
         for _ in 0..8 {
-            sum = if sum >> (width - 1) & 1 == 1 {
-                sum << 1 ^ polynomial
-            } else {
-                sum << 1
-            };
+            sum = if sum >> (width - 1) & 1 == 1 { sum << 1 ^ polynomial } else { sum << 1 };
         }
         sum &= ((1u64 << width) - 1) as u32;
     }
@@ -184,11 +167,7 @@ struct Bits {
 impl Bits {
     fn put(&mut self, value: u64, bits: u32) {
         for part in [bits.saturating_sub(32), bits.min(32)] {
-            let high = if part == bits.min(32) {
-                value
-            } else {
-                value >> 32
-            };
+            let high = if part == bits.min(32) { value } else { value >> 32 };
             self.waiting = self.waiting << part | high & ((1u64 << part) - 1);
             self.count += part;
             while self.count >= 8 {
@@ -224,33 +203,18 @@ mod tests {
             .map(|i| (i as f32 * 0.05).sin() * 0.4 * (i as f32 * 0.0003).sin() + random() * 0.002)
             .collect();
         let loud: Vec<f32> = (0..9000).map(|_| random() * 1.2).collect();
-        let square: Vec<f32> = (0..5001)
-            .map(|i| if i % 2 == 0 { 1.0 } else { -1.0 })
-            .collect();
-        for sound in [
-            &voice[..],
-            &loud,
-            &square,
-            &voice[..4096],
-            &voice[..1],
-            &voice[..3],
-            &[0.0; 8000],
-            &[1.0; 17],
-        ] {
+        let square: Vec<f32> = (0..5001).map(|i| if i % 2 == 0 { 1.0 } else { -1.0 }).collect();
+        for sound in
+            [&voice[..], &loud, &square, &voice[..4096], &voice[..1], &voice[..3], &[0.0; 8000], &[1.0; 17]]
+        {
             let file = encode(sound);
             let mut reader = claxon::FlacReader::new(&file[..]).unwrap();
             assert_eq!(reader.streaminfo().sample_rate, 16_000);
             let back: Vec<i32> = reader.samples().map(|s| s.unwrap()).collect();
-            let sent: Vec<i32> = sound
-                .iter()
-                .map(|s| (s.clamp(-1.0, 1.0) * 32767.0).round() as i32)
-                .collect();
+            let sent: Vec<i32> =
+                sound.iter().map(|s| (s.clamp(-1.0, 1.0) * 32767.0).round() as i32).collect();
             assert!(back == sent, "{} samples", sound.len());
         }
-        assert!(
-            encode(&voice).len() < voice.len() * 3 / 2,
-            "{}",
-            encode(&voice).len()
-        );
+        assert!(encode(&voice).len() < voice.len() * 3 / 2, "{}", encode(&voice).len());
     }
 }
