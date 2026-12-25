@@ -128,11 +128,16 @@ jobs:
           target/debug/talx > smoke/app.log 2>&1 &
           sleep 20
           import -window root smoke/main.png
+          target/debug/talx toggle
+          sleep 2
+          import -window root -crop 1280x60+0+835 smoke/pill.png
           kill -0 $!
           EOF
           xvfb-run -a -s "-screen 0 1280x900x24" dbus-run-session bash -e "$RUNNER_TEMP/open.sh"
           # Letters have soft edges in many shades. A window that stays empty has a colour or two.
+          # The pill is under the window, and says that there is no microphone.
           test "$(identify -format %k smoke/main.png)" -gt 100
+          test "$(identify -format %k smoke/pill.png)" -gt 100
       - if: always()
         uses: actions/upload-artifact@v7
         with:

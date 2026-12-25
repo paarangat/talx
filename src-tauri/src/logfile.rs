@@ -39,7 +39,7 @@ pub fn start(dir: &Path) {
 
 impl Log for LogFile {
     fn enabled(&self, metadata: &Metadata) -> bool {
-        // It reports every ordinary goodbye as an error, and we look for microphones all the time.
+        // PulseAudio reports every ordinary goodbye as an error, and we ask it for microphones often.
         let chatter = metadata.target().starts_with("pulseaudio");
         let least = if metadata.target().starts_with("talx") { Level::Info } else { Level::Warn };
         metadata.level() <= least && !chatter

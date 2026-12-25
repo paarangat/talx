@@ -1,8 +1,8 @@
 import type { Stats } from "../../lib/bindings";
-import { fromIsoDate, plural } from "../../lib/format";
+import { fromIsoDate, locale, plural } from "../../lib/format";
 
 const SMALL = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven"];
-const monthOf = new Intl.DateTimeFormat(navigator.language, { month: "long" });
+const monthOf = new Intl.DateTimeFormat(locale, { month: "long" });
 
 type Run = Pick<Stats, "streak" | "bestStreak" | "bestStreakSince">;
 

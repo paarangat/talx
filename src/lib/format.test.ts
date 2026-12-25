@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { clock, day, daysAgo, duration, fromIsoDate, isoDate, plural, size } from "./format";
+import { clock, day, daysAgo, duration, fromIsoDate, isoDate, plural, size, usable } from "./format";
 
 const at = (...parts: [number, number, number, number?, number?]) => new Date(...parts).getTime();
 
@@ -10,6 +10,10 @@ test("a day is counted by the calendar, not by 24 hours", () => {
   expect(day(at(2026, 11, 18, 12), morning)).toBe("Friday");
   expect(day(at(2026, 11, 17, 12), morning)).toBe("December 17");
   expect(day(at(2025, 11, 24, 12), morning)).toBe("December 24, 2025");
+});
+
+test("a system without a language does not stop the app", () => {
+  expect(["de-DE", "C", "", "en_US"].map(usable)).toEqual(["de-DE", "en", "en", "en"]);
 });
 
 test("days of 23 and 25 hours still count as one", () => {
