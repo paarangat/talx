@@ -62,6 +62,17 @@
   min-height: var(--h-ctl);
   margin-top: var(--s4);
 }
+.languages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.language {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 .status {
   display: flex;
   align-items: center;

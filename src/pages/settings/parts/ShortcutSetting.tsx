@@ -77,7 +77,7 @@ function Recorder({ action, title, hint, keys, done }: RecorderProps) {
         title={title}
         hint={hint}
         below={
-          <div className={styles.recorder}>
+          <div>
             <p role="alert" className={styles.reason}>
               {problem}
             </p>

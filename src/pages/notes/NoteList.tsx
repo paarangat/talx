@@ -121,7 +121,7 @@ export function NoteList(props: NoteListProps) {
   return (
     <nav className={styles.rail} aria-label="Notes">
       <div className={styles.top}>
-        <Button icon={Plus} className={styles.create} onClick={onCreate}>
+        <Button icon={Plus} onClick={onCreate}>
           New note
         </Button>
         {/* biome-ignore lint/a11y/noStaticElementInteractions: the arrow leads from the field to the list */}
