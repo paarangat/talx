@@ -20,7 +20,7 @@ pub use main_window::{hide as hide_main, show as show_main};
 pub use pill::{session_changed, size as pill_size, LABEL as PILL};
 
 use talx_core::Settings;
-use tauri::{AppHandle, Window, WindowEvent};
+use tauri::{AppHandle, Manager, Window, WindowEvent};
 
 /// Makes both windows, hidden. The main window loads now so that it opens at once later.
 pub fn create(app: &AppHandle, settings: &Settings) -> tauri::Result<()> {

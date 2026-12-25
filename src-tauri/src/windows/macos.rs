@@ -13,8 +13,6 @@ use tauri::{AppHandle, Manager, WebviewWindow};
 use tauri_nspanel::{CollectionBehavior, ManagerExt, PanelBuilder, PanelLevel, StyleMask};
 
 mod panel {
-    use tauri::Manager;
-
     tauri_nspanel::tauri_panel! {
         panel!(PillPanel {
             config: {
