@@ -19,7 +19,21 @@ fn main() {
         // The recorder uses a function that only newer versions of macOS have, and asks before it
         // does. Linked weakly, Talx also starts on the older ones.
         println!("cargo:rustc-link-arg=-Wl,-weak_framework,CoreAudio");
+        // The speech engine asks for the version of macOS through a function of clang. Rust has its
+        // own copy, but a release build drops it before the engine is linked.
+        if let Some(runtime) = clang_runtime() {
+            println!("cargo:rustc-link-arg={runtime}");
+        }
     }
 
     tauri_build::try_build(attributes).expect("the settings in tauri.conf.json are not right");
+}
+
+/// The library that clang links by itself, and Rust does not.
+fn clang_runtime() -> Option<String> {
+    let output = std::process::Command::new("clang").arg("--print-search-dirs").output().ok()?;
+    let text = String::from_utf8(output.stdout).ok()?;
+    let folder = text.lines().find_map(|line| line.strip_prefix("libraries: ="))?.split(':').next()?;
+    let library = format!("{folder}/lib/darwin/libclang_rt.osx.a");
+    std::path::Path::new(&library).exists().then_some(library)
 }
