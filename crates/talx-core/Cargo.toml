@@ -1,0 +1,22 @@
+[package]
+name = "talx-core"
+description = "Talx without any platform code: types, storage, cleanup, marks, stats."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[features]
+default = ["store"]
+store = ["dep:rusqlite"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+log.workspace = true
+parking_lot.workspace = true
+uuid.workspace = true
+ts-rs = { version = "12", features = ["serde-compat"] }
+rusqlite = { version = "0.37", features = ["bundled"], optional = true }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }

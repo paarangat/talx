@@ -1,0 +1,109 @@
+.page {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--sheet);
+}
+.column {
+  width: 100%;
+  max-width: calc(var(--column) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.wide {
+  max-width: calc(1120px + 2 * var(--gutter));
+}
+.head {
+  position: relative;
+  padding-block: var(--head-top) var(--s5);
+}
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+  min-height: var(--h-pri);
+}
+.title h1 {
+  font-size: var(--t-title);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.title h1:focus-visible {
+  outline: none;
+}
+.lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--s4);
+  min-height: 1.75rem;
+  margin-top: var(--s1);
+  color: var(--ink2);
+}
+.back {
+  position: absolute;
+  top: 12px;
+  margin-left: -10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 1.75rem;
+  padding: 0 10px 0 6px;
+  border-radius: var(--r-ctl);
+  color: var(--ink2);
+  transition: background var(--fast);
+}
+.back:hover {
+  background: var(--sheet2);
+  color: var(--ink);
+}
+.body {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.body > .column {
+  padding-bottom: var(--s7);
+}
+/* A list beside its content scrolls in two parts, so the page itself does not. */
+.body:has([data-fill]) {
+  overflow: hidden;
+}
+.body:has([data-fill]) > .column {
+  height: 100%;
+  padding-bottom: 0;
+}
+.foot {
+  padding-block: var(--s4) var(--s5);
+}
+
+@media (max-width: 900px) {
+  .title h1 {
+    font-size: 1.625rem;
+  }
+}
+@media (max-width: 640px), (max-height: 420px) {
+  .page {
+    display: block;
+    overflow: auto;
+  }
+  .body,
+  .body:has([data-fill]) {
+    overflow: visible;
+  }
+  .body:has([data-fill]) > .column {
+    height: auto;
+    padding-bottom: var(--s6);
+  }
+  .head:has(.back) {
+    padding-top: 48px;
+  }
+}

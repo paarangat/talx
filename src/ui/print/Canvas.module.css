@@ -1,0 +1,13 @@
+.box {
+  display: block;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+/* Out of the flow, so the bitmap's own size never pushes the layout. */
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
