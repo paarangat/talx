@@ -149,10 +149,7 @@ wire!(OutputSettings {
     spoken_commands: bool,
 });
 
-wire!(PillSettings {
-    show: PillVisibility,
-    anchor: PillAnchor,
-});
+wire!(PillSettings { show: PillVisibility, anchor: PillAnchor });
 
 wire!(PrivacySettings {
     history: HistoryRetention,
@@ -200,7 +197,8 @@ impl Default for Settings {
             },
             shortcuts: ShortcutSettings {
                 dictate: if cfg!(target_os = "macos") { "Alt+Space" } else { "Ctrl+Shift+Space" }.into(),
-                edit_selection: if cfg!(target_os = "macos") { "Alt+Shift+Space" } else { "Ctrl+Alt+Space" }.into(),
+                edit_selection: if cfg!(target_os = "macos") { "Alt+Shift+Space" } else { "Ctrl+Alt+Space" }
+                    .into(),
                 paste_last: if cfg!(target_os = "macos") { "Cmd+Ctrl+V" } else { "Ctrl+Alt+V" }.into(),
                 quick_note: String::new(),
                 cancel: "Escape".into(),
@@ -282,10 +280,23 @@ wire_enum!(SessionPhase {
     Failed,
 });
 wire_enum!(ProblemKind {
-    MicrophoneDenied, MicrophoneMissing, MicrophoneSilent,
-    ModelMissing, ModelBroken, KeyMissing, KeyRejected, QuotaReached, Offline, TimedOut,
-    WritingModelMissing, NothingSelected, PasteBlocked, SecureField, ElevatedWindow,
-    StorageFull, Unknown,
+    MicrophoneDenied,
+    MicrophoneMissing,
+    MicrophoneSilent,
+    ModelMissing,
+    ModelBroken,
+    KeyMissing,
+    KeyRejected,
+    QuotaReached,
+    Offline,
+    TimedOut,
+    WritingModelMissing,
+    NothingSelected,
+    PasteBlocked,
+    SecureField,
+    ElevatedWindow,
+    StorageFull,
+    Unknown,
 });
 
 wire!(
@@ -390,7 +401,15 @@ wire!(Dictation {
 
 wire_enum!(MarkKind { Same, Removed, Added });
 wire_enum!(ChangeReason {
-    Filler, Repeat, Correction, Number, Capitals, Dictionary, Command, Snippet, Wording,
+    Filler,
+    Repeat,
+    Correction,
+    Number,
+    Capitals,
+    Dictionary,
+    Command,
+    Snippet,
+    Wording,
 });
 
 wire!(
@@ -579,8 +598,20 @@ wire!(LocalModel {
 });
 
 wire_enum!(ProviderId {
-    Groq, Openai, Deepgram, Elevenlabs, Assemblyai, Soniox, Mistral, Gemini, Anthropic, Openrouter,
-    Ollama, LmStudio, LlamaServer, Custom,
+    Groq,
+    Openai,
+    Deepgram,
+    Elevenlabs,
+    Assemblyai,
+    Soniox,
+    Mistral,
+    Gemini,
+    Anthropic,
+    Openrouter,
+    Ollama,
+    LmStudio,
+    LlamaServer,
+    Custom,
 });
 
 wire!(Provider {
@@ -625,13 +656,7 @@ wire!(Permissions {
 
 wire_enum!(SystemPane { Microphone, Typing, KeyListening, Keyboard });
 
-wire!(Microphone {
-    id: String,
-    name: String,
-    is_default: bool,
-    bluetooth: bool,
-    built_in: bool,
-});
+wire!(Microphone { id: String, name: String, is_default: bool, bluetooth: bool, built_in: bool });
 
 wire!(AppInfo {
     version: String,
@@ -656,7 +681,17 @@ wire!(UpdateInfo { version: String, notes: String });
 
 // ───────────────────────────── Events ─────────────────────────────
 
-wire_enum!(Changed { History, Notes, Dictionary, Snippets, Styles, Models, Providers, Permissions, Microphones });
+wire_enum!(Changed {
+    History,
+    Notes,
+    Dictionary,
+    Snippets,
+    Styles,
+    Models,
+    Providers,
+    Permissions,
+    Microphones
+});
 
 wire!(
     /// Asks the main window to show a place: "home", "notes/<id>", "settings/voice", "search".

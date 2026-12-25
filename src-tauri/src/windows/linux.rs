@@ -32,9 +32,8 @@ fn choose_renderer() {
         return;
     }
     // SAFETY: these two only read a number that is part of the library.
-    let version = unsafe {
-        (webkit2gtk_sys::webkit_get_major_version(), webkit2gtk_sys::webkit_get_minor_version())
-    };
+    let version =
+        unsafe { (webkit2gtk_sys::webkit_get_major_version(), webkit2gtk_sys::webkit_get_minor_version()) };
     set_var(if version < (2, 54) { OLD } else { NEW }, "1");
 }
 

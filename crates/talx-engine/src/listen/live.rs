@@ -47,7 +47,13 @@ pub(super) async fn run(engine: Engine, request: Request, feed: mpsc::UnboundedR
 
 /// Passes the sound on to a provider that hears live. If that fails, the whole recording is
 /// heard at the end.
-async fn stream(engine: &Engine, request: &Request, live: Box<dyn LiveCloud>, mut feed: mpsc::UnboundedReceiver<Feed>, on: &OnHeard) {
+async fn stream(
+    engine: &Engine,
+    request: &Request,
+    live: Box<dyn LiveCloud>,
+    mut feed: mpsc::UnboundedReceiver<Feed>,
+    on: &OnHeard,
+) {
     let mut live = Some(live);
     let mut watched = Watched::new(engine, request);
     let mut all: Vec<Arc<Vec<f32>>> = Vec::new();
@@ -71,7 +77,13 @@ async fn stream(engine: &Engine, request: &Request, live: Box<dyn LiveCloud>, mu
     }
 }
 
-async fn end_stream(engine: &Engine, request: &Request, live: Option<Box<dyn LiveCloud>>, sound: &Sound, all: &[Arc<Vec<f32>>]) -> Result<Transcript> {
+async fn end_stream(
+    engine: &Engine,
+    request: &Request,
+    live: Option<Box<dyn LiveCloud>>,
+    sound: &Sound,
+    all: &[Arc<Vec<f32>>],
+) -> Result<Transcript> {
     if sound.spoken_until() == 0 {
         return Ok(words::join(Vec::new(), engine_name(engine, request)));
     }
@@ -94,7 +106,10 @@ struct Watched {
 
 impl Watched {
     fn new(engine: &Engine, request: &Request) -> Self {
-        Self { sound: Sound::new(engine.inner.vad.detector(), Rules::of(request.speech.place)), unreported: 0 }
+        Self {
+            sound: Sound::new(engine.inner.vad.detector(), Rules::of(request.speech.place)),
+            unreported: 0,
+        }
     }
 
     fn push(&mut self, samples: &[f32], on: &OnHeard) -> Vec<Segment> {
@@ -134,7 +149,13 @@ impl Desk<'_> {
     }
 }
 
-async fn watch(engine: &Engine, request: &Request, mut feed: mpsc::UnboundedReceiver<Feed>, desk: Desk<'_>, on: &OnHeard) {
+async fn watch(
+    engine: &Engine,
+    request: &Request,
+    mut feed: mpsc::UnboundedReceiver<Feed>,
+    desk: Desk<'_>,
+    on: &OnHeard,
+) {
     let mut watched = Watched::new(engine, request);
     let mut looks = Looks { until: 0, last: Instant::now() };
     let mut piece_has_words = false;
@@ -182,7 +203,10 @@ impl Looks {
             return None;
         }
         let segment = sound.so_far()?;
-        let takes = engine.local().expected_seconds(&request.speech.local_model, segment.samples.len()).unwrap_or(0.0);
+        let takes = engine
+            .local()
+            .expected_seconds(&request.speech.local_model, segment.samples.len())
+            .unwrap_or(0.0);
         // Never more than half of the time.
         let wait = Duration::from_secs_f32(2.0 * takes).max(if breath { Duration::ZERO } else { LOOK_EVERY });
         if takes > LONGEST_LOOK || self.last.elapsed() < wait {
@@ -239,7 +263,13 @@ impl Parts<'_> {
     }
 }
 
-async fn listen(engine: &Engine, request: &Request, mut jobs: mpsc::UnboundedReceiver<Job>, open_jobs: &AtomicUsize, on: &OnHeard) {
+async fn listen(
+    engine: &Engine,
+    request: &Request,
+    mut jobs: mpsc::UnboundedReceiver<Job>,
+    open_jobs: &AtomicUsize,
+    on: &OnHeard,
+) {
     let mut parts = Parts { engine, request, parts: Vec::new() };
     let mut look: Option<(Cut, Transcript)> = None;
     let show = |parts: &Parts, moving: &str| {

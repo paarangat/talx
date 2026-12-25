@@ -106,8 +106,11 @@ mod tests {
         let lines = list.lines().filter_map(|l| l.trim().split_once(": ["));
         let commands = lines.map(|(name, rest)| {
             let args = rest.strip_prefix("{ ").and_then(|r| r.split(" }").next()).unwrap_or_default();
-            let mut args: Vec<_> =
-                args.split("; ").filter_map(|a| a.split_once(':')).map(|(name, _)| name.to_string()).collect();
+            let mut args: Vec<_> = args
+                .split("; ")
+                .filter_map(|a| a.split_once(':'))
+                .map(|(name, _)| name.to_string())
+                .collect();
             args.sort();
             (name.to_string(), args)
         });
@@ -120,7 +123,8 @@ mod tests {
         let rest = RUST.iter().find_map(|file| file.split(&start).nth(1)).expect(name);
         let list = rest.split(") ").next().unwrap();
         let names = list.split(", ").filter_map(|a| a.trim().split_once(": "));
-        let from_outside = names.filter(|(_, kind)| !["App<", "AppHandle"].iter().any(|t| kind.starts_with(t)));
+        let from_outside =
+            names.filter(|(_, kind)| !["App<", "AppHandle"].iter().any(|t| kind.starts_with(t)));
         let mut names: Vec<_> = from_outside.map(|(name, _)| camel(name)).collect();
         names.sort();
         names

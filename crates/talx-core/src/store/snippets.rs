@@ -10,8 +10,9 @@ fn snippet(r: &Row) -> rusqlite::Result<Snippet> {
 }
 
 pub fn all(conn: &Connection) -> Result<Vec<Snippet>> {
-    let mut select =
-        conn.prepare_cached("SELECT id, say, write, uses, created_at FROM snippets ORDER BY say COLLATE NOCASE, id")?;
+    let mut select = conn.prepare_cached(
+        "SELECT id, say, write, uses, created_at FROM snippets ORDER BY say COLLATE NOCASE, id",
+    )?;
     let snippets = select.query_map([], snippet)?.collect::<rusqlite::Result<_>>()?;
     Ok(snippets)
 }
@@ -27,7 +28,10 @@ fn write(conn: &Connection, s: &Snippet) -> Result<()> {
 /// For imports: a snippet with the same words to say is left as it is.
 pub fn merge(conn: &Connection, s: &Snippet) -> Result<bool> {
     let existing = all(conn)?;
-    if words(&s.say).is_empty() || s.write.is_empty() || existing.iter().any(|o| words(&o.say) == words(&s.say)) {
+    if words(&s.say).is_empty()
+        || s.write.is_empty()
+        || existing.iter().any(|o| words(&o.say) == words(&s.say))
+    {
         return Ok(false);
     }
     let taken = s.id.is_empty() || existing.iter().any(|o| o.id == s.id);

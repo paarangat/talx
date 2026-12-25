@@ -66,7 +66,13 @@ fn leaves(value: &Value, at: &mut String, out: &mut Vec<String>) {
 /// Numbers the app divides by or draws with.
 fn sensible(mut s: Settings) -> Settings {
     let d = Settings::default();
-    let or = |value: f32, low: f32, high: f32, otherwise: f32| if value.is_finite() { value.clamp(low, high) } else { otherwise };
+    let or = |value: f32, low: f32, high: f32, otherwise: f32| {
+        if value.is_finite() {
+            value.clamp(low, high)
+        } else {
+            otherwise
+        }
+    };
     s.appearance.text_scale = or(s.appearance.text_scale, 0.8, 2.0, d.appearance.text_scale);
     s.capture.sound_volume = or(s.capture.sound_volume, 0.0, 1.0, d.capture.sound_volume);
     s.capture.pause_writes_after_ms = s.capture.pause_writes_after_ms.clamp(300, 10_000);
@@ -91,8 +97,16 @@ mod tests {
         }"#;
         let s = parse(json);
         let d = Settings::default();
-        assert!(s.onboarding_done && s.general.launch_at_login && s.general.show_stats && !s.general.check_for_updates);
-        assert_eq!((s.general.typing_wpm, s.appearance.theme, s.appearance.font), (60, Theme::Dark, d.appearance.font));
+        assert!(
+            s.onboarding_done
+                && s.general.launch_at_login
+                && s.general.show_stats
+                && !s.general.check_for_updates
+        );
+        assert_eq!(
+            (s.general.typing_wpm, s.appearance.theme, s.appearance.font),
+            (60, Theme::Dark, d.appearance.font)
+        );
         assert_eq!((s.speech.place, s.speech.cloud_provider), (Place::Cloud, d.speech.cloud_provider));
         assert_eq!(s.speech.languages, ["hi", "en"]);
         assert_eq!(s.writing.provider, Some(ProviderId::Anthropic));

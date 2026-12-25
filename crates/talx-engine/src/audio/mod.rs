@@ -55,9 +55,14 @@ impl Recorder {
     /// Opens the microphone (or reuses the one kept warm for 30 seconds) and returns at once.
     /// Everything after that comes through `on`. `path` is where to spool; `None` keeps the
     /// recording in memory only (private mode, practice).
-    pub fn start(capture: &CaptureSettings, path: Option<&Path>, on: impl Fn(Captured) + Send + Sync + 'static) -> Result<Self> {
+    pub fn start(
+        capture: &CaptureSettings,
+        path: Option<&Path>,
+        on: impl Fn(Captured) + Send + Sync + 'static,
+    ) -> Result<Self> {
         mic::check_permission()?;
-        let session = session::start(mic::Source::system(capture), session::Keep::Everything, path, Arc::new(on))?;
+        let session =
+            session::start(mic::Source::system(capture), session::Keep::Everything, path, Arc::new(on))?;
         Ok(Self { session })
     }
 
@@ -79,7 +84,8 @@ pub struct Meter {
 impl Meter {
     pub fn start(capture: &CaptureSettings, on: impl Fn(Captured) + Send + Sync + 'static) -> Result<Self> {
         mic::check_permission()?;
-        let session = session::start(mic::Source::system(capture), session::Keep::Nothing, None, Arc::new(on))?;
+        let session =
+            session::start(mic::Source::system(capture), session::Keep::Nothing, None, Arc::new(on))?;
         Ok(Self { _session: session })
     }
 }

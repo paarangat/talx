@@ -37,7 +37,9 @@ impl Vad {
             }
             transcribe_cpp::disable_logging();
             let options = ModelOptions { backend: Backend::Cpu, ..Default::default() };
-            Model::load_with(&self.path, &options).inspect_err(|error| log::warn!("speech detection falls back to loudness: {error}")).ok()
+            Model::load_with(&self.path, &options)
+                .inspect_err(|error| log::warn!("speech detection falls back to loudness: {error}"))
+                .ok()
         });
         model.as_ref()?.vad_session_with(&VadSessionOptions { n_threads: 1 }).ok().map(Box::new)
     }
@@ -47,7 +49,9 @@ impl Vad {
 pub(crate) fn processor_is_supported() -> bool {
     #[cfg(target_arch = "x86_64")]
     {
-        std::arch::is_x86_feature_detected!("avx2") && std::arch::is_x86_feature_detected!("fma") && std::arch::is_x86_feature_detected!("f16c")
+        std::arch::is_x86_feature_detected!("avx2")
+            && std::arch::is_x86_feature_detected!("fma")
+            && std::arch::is_x86_feature_detected!("f16c")
     }
     #[cfg(not(target_arch = "x86_64"))]
     {
@@ -73,12 +77,14 @@ impl Detector {
             return Vec::new();
         }
         match &mut self.judge {
-            Judge::Silero(session) => session.stream_feed(samples).map(|result| result.probs).unwrap_or_else(|error| {
-                // When in doubt it is speech: words may come out wrong, but none are lost.
-                log::warn!("speech detection failed: {error}");
-                self.judge = Judge::Loudness(Loudness::default());
-                vec![1.0; samples.len() / FRAME]
-            }),
+            Judge::Silero(session) => {
+                session.stream_feed(samples).map(|result| result.probs).unwrap_or_else(|error| {
+                    // When in doubt it is speech: words may come out wrong, but none are lost.
+                    log::warn!("speech detection failed: {error}");
+                    self.judge = Judge::Loudness(Loudness::default());
+                    vec![1.0; samples.len() / FRAME]
+                })
+            }
             Judge::Loudness(loudness) => loudness.push(samples),
         }
     }
@@ -122,7 +128,8 @@ impl Loudness {
     fn push(&mut self, samples: &[f32]) -> Vec<f32> {
         self.waiting.extend(samples);
         let whole = self.waiting.len() / FRAME * FRAME;
-        let judged = self.waiting[..whole].chunks(FRAME).map(|frame| judge(&mut self.room_db, frame)).collect();
+        let judged =
+            self.waiting[..whole].chunks(FRAME).map(|frame| judge(&mut self.room_db, frame)).collect();
         self.waiting.drain(..whole);
         judged
     }
@@ -170,7 +177,8 @@ mod tests {
     #[test]
     fn silence_noise_and_beeps_are_not_speech() {
         let beep: Vec<f32> = (0..48_000).map(|i| 0.3 * (i as f32 * 0.4).sin()).collect();
-        for (name, sound) in [("silence", vec![0.0; 80_000]), ("noise", noise(80_000, 0.01)), ("beep", beep)] {
+        for (name, sound) in [("silence", vec![0.0; 80_000]), ("noise", noise(80_000, 0.01)), ("beep", beep)]
+        {
             let speaking = speaking(detector(), &sound);
             assert_eq!(speaking.len(), sound.len() / FRAME, "every frame is judged");
             assert!(!speaking.contains(&true), "{name}");

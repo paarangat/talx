@@ -43,7 +43,9 @@ impl Talx {
         let audio_dir = data_dir.join("audio");
         std::fs::create_dir_all(&audio_dir).context("no folder for recordings")?;
         // Playing a recording is all the interface may do with files.
-        app.asset_protocol_scope().allow_directory(&audio_dir, false).context("recordings cannot be played")?;
+        app.asset_protocol_scope()
+            .allow_directory(&audio_dir, false)
+            .context("recordings cannot be played")?;
         let store = Store::open(&data_dir).context("no database")?;
         let settings: SharedSettings = Arc::new(RwLock::new(Arc::new(store.settings())));
 
@@ -74,10 +76,21 @@ impl Talx {
         });
         // Before anything can be recorded, or a new recording would look like a lost one.
         let pending = store.pending_dictations().unwrap_or_default();
-        let session = Session::new(world.clone(), store.clone(), audio_dir, runtime.clone()).context("no session")?;
+        let session =
+            Session::new(world.clone(), store.clone(), audio_dir, runtime.clone()).context("no session")?;
 
         let saving = Mutex::default();
-        let talx = Arc::new(Self { app: app.clone(), store, engine, session, world, data_dir, meter, settings, saving });
+        let talx = Arc::new(Self {
+            app: app.clone(),
+            store,
+            engine,
+            session,
+            world,
+            data_dir,
+            meter,
+            settings,
+            saving,
+        });
         talx.session.recover(pending);
         let handle = app.clone();
         watch_microphones(move || drop(handle.emit("changed", Changed::Microphones)));

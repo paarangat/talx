@@ -22,12 +22,7 @@ pub(crate) enum Reply {
 
 impl Reply {
     pub fn json(status: u16, body: impl Into<String>) -> Self {
-        Reply::Answer {
-            status,
-            headers: vec![],
-            body: body.into(),
-            delay: Duration::ZERO,
-        }
+        Reply::Answer { status, headers: vec![], body: body.into(), delay: Duration::ZERO }
     }
     pub fn header(mut self, name: &str, value: &str) -> Self {
         if let Reply::Answer { headers, .. } = &mut self {
@@ -59,13 +54,7 @@ impl Seen {
     }
     /// The parts of a multipart form, in order: name, headers in lower case, content.
     pub fn form(&self) -> Vec<(String, String, Vec<u8>)> {
-        let boundary = format!(
-            "--{}",
-            self.headers["content-type"]
-                .split("boundary=")
-                .nth(1)
-                .unwrap()
-        );
+        let boundary = format!("--{}", self.headers["content-type"].split("boundary=").nth(1).unwrap());
         let mut parts = vec![];
         let mut rest = &self.body[boundary.len()..];
         while let Some(end) = find(rest, format!("\r\n{boundary}").as_bytes()) {
@@ -96,8 +85,7 @@ impl Seen {
 }
 
 fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
-    hay.windows(needle.len())
-        .position(|window| window == needle)
+    hay.windows(needle.len()).position(|window| window == needle)
 }
 
 pub(crate) struct Server {
@@ -126,35 +114,16 @@ impl Server {
     }
 }
 
-async fn serve(
-    mut stream: TcpStream,
-    log: Arc<Mutex<Vec<Seen>>>,
-    replies: Arc<Mutex<VecDeque<Reply>>>,
-) {
+async fn serve(mut stream: TcpStream, log: Arc<Mutex<Vec<Seen>>>, replies: Arc<Mutex<VecDeque<Reply>>>) {
     while let Some(seen) = read(&mut stream).await {
         log.lock().push(seen);
-        let reply = replies
-            .lock()
-            .pop_front()
-            .unwrap_or_else(|| Reply::json(418, "{}"));
-        let Reply::Answer {
-            status,
-            headers,
-            body,
-            delay,
-        } = reply
-        else {
+        let reply = replies.lock().pop_front().unwrap_or_else(|| Reply::json(418, "{}"));
+        let Reply::Answer { status, headers, body, delay } = reply else {
             return;
         };
         tokio::time::sleep(delay).await;
-        let headers: String = headers
-            .iter()
-            .map(|(name, value)| format!("{name}: {value}\r\n"))
-            .collect();
-        let answer = format!(
-            "HTTP/1.1 {status} X\r\ncontent-length: {}\r\n{headers}\r\n{body}",
-            body.len()
-        );
+        let headers: String = headers.iter().map(|(name, value)| format!("{name}: {value}\r\n")).collect();
+        let answer = format!("HTTP/1.1 {status} X\r\ncontent-length: {}\r\n{headers}\r\n{body}", body.len());
         if stream.write_all(answer.as_bytes()).await.is_err() {
             return;
         }
@@ -179,19 +148,12 @@ async fn read(stream: &mut TcpStream) -> Option<Seen> {
         .filter_map(|line| line.split_once(": "))
         .map(|(n, v)| (n.to_ascii_lowercase(), v.to_owned()))
         .collect();
-    let length: usize = headers
-        .get("content-length")
-        .map_or(0, |length| length.parse().unwrap());
+    let length: usize = headers.get("content-length").map_or(0, |length| length.parse().unwrap());
     let mut body = data.split_off(head + 4);
     while body.len() < length {
         if stream.read_buf(&mut body).await.ok()? == 0 {
             return None;
         }
     }
-    Some(Seen {
-        method,
-        path,
-        headers,
-        body,
-    })
+    Some(Seen { method, path, headers, body })
 }

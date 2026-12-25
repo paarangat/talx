@@ -1,7 +1,6 @@
 //! Databases from before 1.0: a `transcriptions` table, and settings with API keys in plain
 //! text next to them.
 
-use super::damaged::with_end;
 use super::{dictations, name_of, settings, words, write_kv, OldKey, Result, Store};
 use crate::*;
 use rusqlite::types::Value;
@@ -132,7 +131,8 @@ fn dictation(id: String, created_at: i64, heard: String, polished: String, secon
 
 /// Only what still means the same. The rest of the old settings lived in the web view.
 fn carry_over_settings(conn: &Connection, old: &[(String, String)]) -> Result<()> {
-    let find = |key: &str| old.iter().find(|(k, _)| k == key).map(|(_, v)| v.trim()).filter(|v| !v.is_empty());
+    let find =
+        |key: &str| old.iter().find(|(k, _)| k == key).map(|(_, v)| v.trim()).filter(|v| !v.is_empty());
     let mut new = Settings::default();
 
     if let Some(code) = find("talx:language") {
@@ -156,16 +156,19 @@ fn carry_over_settings(conn: &Connection, old: &[(String, String)]) -> Result<()
         new.speech.place = Place::Cloud;
         new.speech.cloud_provider = speech;
     }
-    new.writing.provider = [("api_key:llm_groq", ProviderId::Groq), ("api_key:llm_openai", ProviderId::Openai)]
-        .into_iter()
-        .find_map(|(name, provider)| find(name).map(|_| provider));
+    new.writing.provider =
+        [("api_key:llm_groq", ProviderId::Groq), ("api_key:llm_openai", ProviderId::Openai)]
+            .into_iter()
+            .find_map(|(name, provider)| find(name).map(|_| provider));
     settings::write(conn, &new)?;
 
     for (provider, key) in keys.iter().rev() {
         // Reversed, so the key for speech is the one that stays when a provider had two.
         write_kv(conn, &format!("old_key:{}", name_of(provider)?), key)?;
     }
-    if let Some(list) = find("talx:dictionary").and_then(|v| serde_json::from_str::<Vec<serde_json::Value>>(v).ok()) {
+    if let Some(list) =
+        find("talx:dictionary").and_then(|v| serde_json::from_str::<Vec<serde_json::Value>>(v).ok())
+    {
         for word in list.iter().filter_map(|w| w.as_str()).filter(|w| !w.trim().is_empty()) {
             words::merge(conn, &words::blank(word.trim()))?;
         }
@@ -176,7 +179,8 @@ fn carry_over_settings(conn: &Connection, old: &[(String, String)]) -> Result<()
 impl Store {
     pub fn old_keys(&self) -> Result<Vec<OldKey>> {
         let conn = self.lock();
-        let mut select = conn.prepare("SELECT substr(key, 9), value FROM kv WHERE key LIKE 'old\\_key:%' ESCAPE '\\'")?;
+        let mut select =
+            conn.prepare("SELECT substr(key, 9), value FROM kv WHERE key LIKE 'old\\_key:%' ESCAPE '\\'")?;
         let rows = select.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
         let mut keys = Vec::new();
         for row in rows {
@@ -225,9 +229,4 @@ impl Store {
 pub(super) fn empty_log(conn: &Connection) -> Result<()> {
     conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
     Ok(())
-}
-
-#[cfg(test)]
-pub(super) fn backup_files(dir: &Path) -> [std::path::PathBuf; 2] {
-    [dir.join(BACKUP), with_end(&dir.join(BACKUP), "-wal")]
 }

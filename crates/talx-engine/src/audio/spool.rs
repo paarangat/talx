@@ -74,7 +74,9 @@ impl Spool {
     pub fn start(path: &Path, on_trouble: impl FnOnce(io::Error) + Send + 'static) -> io::Result<Self> {
         let (samples, incoming) = channel();
         let target = path.to_path_buf();
-        let thread = std::thread::Builder::new().name("talx-spool".into()).spawn(move || run(&target, &incoming, on_trouble))?;
+        let thread = std::thread::Builder::new()
+            .name("talx-spool".into())
+            .spawn(move || run(&target, &incoming, on_trouble))?;
         Ok(Self { path: path.to_path_buf(), samples, thread })
     }
 

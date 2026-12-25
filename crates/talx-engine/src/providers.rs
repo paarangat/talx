@@ -192,44 +192,33 @@ pub(crate) struct Account {
 impl Account {
     pub fn new(provider: ProviderId, key: String) -> Self {
         let facts = facts(provider);
-        Self {
-            provider,
-            name: facts.name,
-            base: facts.base.into(),
-            second: facts.second.into(),
-            key,
-        }
+        Self { provider, name: facts.name, base: facts.base.into(), second: facts.second.into(), key }
     }
 
     pub async fn open(keys: &Keys, provider: ProviderId) -> Result<Self> {
-        Ok(Self::new(
-            provider,
-            keys.require(provider, facts(provider).name).await?,
-        ))
+        Ok(Self::new(provider, keys.require(provider, facts(provider).name).await?))
     }
 
     /// A server that you run or chose yourself. The key is optional.
     pub fn server(provider: ProviderId, key: Option<String>, base_url: &str) -> Result<Self> {
         let mut account = Self::new(provider, key.unwrap_or_default());
         if provider != LlamaServer && !base_url.trim().is_empty() {
-            account.base = tidy_address(base_url).ok_or_else(|| problem(ProblemKind::Unknown, "This address does not look right. It should look like http://localhost:1234/v1."))?;
+            account.base = tidy_address(base_url).ok_or_else(|| {
+                problem(
+                    ProblemKind::Unknown,
+                    "This address does not look right. It should look like http://localhost:1234/v1.",
+                )
+            })?;
         }
         if account.base.is_empty() {
-            return Err(problem(
-                ProblemKind::WritingModelMissing,
-                "Enter the address of your server first.",
-            ));
+            return Err(problem(ProblemKind::WritingModelMissing, "Enter the address of your server first."));
         }
         Ok(account)
     }
 
     #[cfg(test)]
     pub fn for_test(provider: ProviderId, base: String) -> Self {
-        Self {
-            second: base.clone(),
-            base,
-            ..Self::new(provider, "not-a-real-key".into())
-        }
+        Self { second: base.clone(), base, ..Self::new(provider, "not-a-real-key".into()) }
     }
 
     pub fn post(&self, path: &str) -> Result<RequestBuilder> {
@@ -266,24 +255,13 @@ impl Account {
 
 /// Accepts what people paste: without "http://", without "/v1", or with the full path of a call.
 fn tidy_address(typed: &str) -> Option<String> {
-    let typed = typed
-        .trim()
-        .trim_end_matches('/')
-        .trim_end_matches("/chat/completions");
-    let with_scheme = if typed.contains("://") {
-        typed.to_owned()
-    } else {
-        format!("http://{typed}")
-    };
+    let typed = typed.trim().trim_end_matches('/').trim_end_matches("/chat/completions");
+    let with_scheme = if typed.contains("://") { typed.to_owned() } else { format!("http://{typed}") };
     let url = Url::parse(&with_scheme)
         .ok()
         .filter(|url| url.has_host() && matches!(url.scheme(), "http" | "https"))?;
     let address = url.as_str().trim_end_matches('/');
-    Some(if url.path() == "/" {
-        format!("{address}/v1")
-    } else {
-        address.to_owned()
-    })
+    Some(if url.path() == "/" { format!("{address}/v1") } else { address.to_owned() })
 }
 
 pub(crate) async fn list(engine: &Engine, writing: &WritingSettings) -> Vec<Provider> {
@@ -298,11 +276,8 @@ async fn everyone(keys: &Keys, writing: &WritingSettings) -> Vec<Provider> {
             ""
         }
     };
-    let (ollama, lm_studio, llama) = tokio::join!(
-        answers(Ollama, address(Ollama)),
-        answers(LmStudio, address(LmStudio)),
-        llama_address()
-    );
+    let (ollama, lm_studio, llama) =
+        tokio::join!(answers(Ollama, address(Ollama)), answers(LmStudio, address(LmStudio)), llama_address());
     EVERYONE
         .into_iter()
         .map(|id| {
@@ -350,25 +325,10 @@ pub(crate) async fn llama_address() -> Option<&'static str> {
 async fn probe(base: &str) -> bool {
     let look = async {
         let url = format!("{base}/models");
-        let models: Value = http::client(&url)
-            .ok()?
-            .get(&url)
-            .send()
-            .await
-            .ok()?
-            .json()
-            .await
-            .ok()?;
-        models
-            .get("data")
-            .filter(|data| data.is_array() || data.is_null())
-            .map(drop)
+        let models: Value = http::client(&url).ok()?.get(&url).send().await.ok()?.json().await.ok()?;
+        models.get("data").filter(|data| data.is_array() || data.is_null()).map(drop)
     };
-    tokio::time::timeout(PROBE, look)
-        .await
-        .ok()
-        .flatten()
-        .is_some()
+    tokio::time::timeout(PROBE, look).await.ok().flatten().is_some()
 }
 
 pub(crate) async fn check(
@@ -382,16 +342,8 @@ pub(crate) async fn check(
         usable_models(&account).await
     };
     match checked.await {
-        Ok(models) => KeyCheck {
-            ok: true,
-            problem: None,
-            models,
-        },
-        Err(problem) => KeyCheck {
-            ok: false,
-            problem: Some(problem),
-            models: vec![],
-        },
+        Ok(models) => KeyCheck { ok: true, problem: None, models },
+        Err(problem) => KeyCheck { ok: false, problem: Some(problem), models: vec![] },
     }
 }
 
@@ -426,10 +378,7 @@ async fn account_to_check(
 fn tidy_key(key: &str) -> String {
     let edge = |c: char| c.is_whitespace() || "\"'`,;\u{200B}\u{FEFF}".contains(c);
     let key = key.trim_matches(edge);
-    key.strip_prefix("Bearer ")
-        .unwrap_or(key)
-        .trim_matches(edge)
-        .to_owned()
+    key.strip_prefix("Bearer ").unwrap_or(key).trim_matches(edge).to_owned()
 }
 
 /// Catches keys pasted into the wrong place, before they are sent to the wrong company.
@@ -450,18 +399,12 @@ fn wrong_key(provider: ProviderId, key: &str) -> Option<Problem> {
         ("sk_", Elevenlabs),
         ("AIza", Gemini),
     ];
-    let (_, owner) = BEGINNINGS
-        .iter()
-        .find(|(beginning, _)| key.starts_with(beginning))?;
+    let (_, owner) = BEGINNINGS.iter().find(|(beginning, _)| key.starts_with(beginning))?;
     if *owner == provider {
         return None;
     }
     let owner = facts(*owner).name;
-    let article = if owner.starts_with(['A', 'E', 'O']) {
-        "an"
-    } else {
-        "a"
-    };
+    let article = if owner.starts_with(['A', 'E', 'O']) { "an" } else { "a" };
     Some(problem(
         ProblemKind::KeyRejected,
         format!("That looks like {article} {owner} key. Paste your {name} key here."),
@@ -492,28 +435,18 @@ pub(crate) async fn usable_models(account: &Account) -> Result<Vec<String>> {
     match answer {
         Ok(answer) => Ok(writing_models(provider, default, &answer)),
         // A real key that may listen or write, but not look around. Good enough.
-        Err(http::Failure::Refused {
-            status: 401 | 403,
-            body,
-        }) if says_key_is_real(&body) => Ok(if default.is_empty() {
-            vec![]
-        } else {
-            vec![default.to_owned()]
-        }),
+        Err(http::Failure::Refused { status: 401 | 403, body }) if says_key_is_real(&body) => {
+            Ok(if default.is_empty() { vec![] } else { vec![default.to_owned()] })
+        }
         Err(failure) => Err(failure.into_problem(account.name)),
     }
 }
 
 fn says_key_is_real(body: &str) -> bool {
     let body = body.to_ascii_lowercase();
-    [
-        "missing_permissions",
-        "insufficient_permissions",
-        "missing scopes",
-        "insufficient permissions",
-    ]
-    .iter()
-    .any(|words| body.contains(words))
+    ["missing_permissions", "insufficient_permissions", "missing scopes", "insufficient permissions"]
+        .iter()
+        .any(|words| body.contains(words))
 }
 
 /// Only models that can take part in a chat, the default first, then by name.
@@ -590,9 +523,7 @@ fn can_write(provider: ProviderId, model: &Value) -> bool {
         // Leaves out the dated copies of the same model.
         Openai => {
             (name.starts_with("gpt-") || name.starts_with(['o']))
-                && !name
-                    .split('-')
-                    .any(|part| part.len() == 4 && part.starts_with("20"))
+                && !name.split('-').any(|part| part.len() == 4 && part.starts_with("20"))
         }
         Gemini => {
             (name.starts_with("gemini-") || name.starts_with("gemma-"))
@@ -601,8 +532,7 @@ fn can_write(provider: ProviderId, model: &Value) -> bool {
         Mistral => model.pointer("/capabilities/completion_chat") != Some(&Value::Bool(false)),
         Openrouter => {
             list_has("/architecture/input_modalities", "text")
-                && model.pointer("/architecture/output_modalities")
-                    == Some(&serde_json::json!(["text"]))
+                && model.pointer("/architecture/output_modalities") == Some(&serde_json::json!(["text"]))
         }
         _ => true,
     }
@@ -615,78 +545,29 @@ mod tests {
 
     async fn models(provider: ProviderId, replies: Vec<Reply>) -> (Result<Vec<String>>, Server) {
         let server = Server::start(replies).await;
-        (
-            usable_models(&Account::for_test(provider, server.url("/v1"))).await,
-            server,
-        )
+        (usable_models(&Account::for_test(provider, server.url("/v1"))).await, server)
     }
 
     #[tokio::test]
     async fn every_check_sends_the_key_the_providers_way() {
         let cases = [
             (Groq, "/v1/models", "authorization", "Bearer not-a-real-key"),
-            (
-                Openai,
-                "/v1/models",
-                "authorization",
-                "Bearer not-a-real-key",
-            ),
-            (
-                Mistral,
-                "/v1/models",
-                "authorization",
-                "Bearer not-a-real-key",
-            ),
-            (
-                Soniox,
-                "/v1/models",
-                "authorization",
-                "Bearer not-a-real-key",
-            ),
-            (
-                Openrouter,
-                "/v1/key",
-                "authorization",
-                "Bearer not-a-real-key",
-            ),
-            (
-                Deepgram,
-                "/v1/projects",
-                "authorization",
-                "Token not-a-real-key",
-            ),
-            (
-                Assemblyai,
-                "/v1/transcript?limit=1",
-                "authorization",
-                "not-a-real-key",
-            ),
+            (Openai, "/v1/models", "authorization", "Bearer not-a-real-key"),
+            (Mistral, "/v1/models", "authorization", "Bearer not-a-real-key"),
+            (Soniox, "/v1/models", "authorization", "Bearer not-a-real-key"),
+            (Openrouter, "/v1/key", "authorization", "Bearer not-a-real-key"),
+            (Deepgram, "/v1/projects", "authorization", "Token not-a-real-key"),
+            (Assemblyai, "/v1/transcript?limit=1", "authorization", "not-a-real-key"),
             (Elevenlabs, "/v1/user", "xi-api-key", "not-a-real-key"),
-            (
-                Gemini,
-                "/v1/models?pageSize=1000",
-                "x-goog-api-key",
-                "not-a-real-key",
-            ),
-            (
-                Anthropic,
-                "/v1/models?limit=1000",
-                "x-api-key",
-                "not-a-real-key",
-            ),
+            (Gemini, "/v1/models?pageSize=1000", "x-goog-api-key", "not-a-real-key"),
+            (Anthropic, "/v1/models?limit=1000", "x-api-key", "not-a-real-key"),
         ];
         for (provider, path, header, value) in cases {
-            let (models, server) = models(
-                provider,
-                vec![Reply::json(200, "{}"), Reply::json(200, "{}")],
-            )
-            .await;
+            let (models, server) =
+                models(provider, vec![Reply::json(200, "{}"), Reply::json(200, "{}")]).await;
             assert_eq!(models.unwrap(), Vec::<String>::new());
             let seen = &server.seen()[0];
-            assert_eq!(
-                (seen.path.as_str(), seen.headers[header].as_str()),
-                (path, value)
-            );
+            assert_eq!((seen.path.as_str(), seen.headers[header].as_str()), (path, value));
         }
     }
 
@@ -695,78 +576,45 @@ mod tests {
         let groq = r#"{"data":[{"id":"whisper-large-v3"},{"id":"qwen/qwen3.8-27b","active":true},{"id":"openai/gpt-oss-20b"},{"id":"groq/compound"},{"id":"openai/gpt-oss-120b"}]}"#;
         assert_eq!(
             models(Groq, vec![Reply::json(200, groq)]).await.0.unwrap(),
-            [
-                "openai/gpt-oss-20b",
-                "openai/gpt-oss-120b",
-                "qwen/qwen3.8-27b"
-            ]
+            ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"]
         );
 
         let gemini = r#"{"models":[{"name":"models/gemini-9","supportedGenerationMethods":["generateContent"]},{"name":"models/gemini-embedding-1","supportedGenerationMethods":["embedContent"]},{"name":"models/gemini-3.5-flash-lite","supportedGenerationMethods":["generateContent"]}]}"#;
         assert_eq!(
-            models(Gemini, vec![Reply::json(200, gemini)])
-                .await
-                .0
-                .unwrap(),
+            models(Gemini, vec![Reply::json(200, gemini)]).await.0.unwrap(),
             ["gemini-3.5-flash-lite", "gemini-9"]
         );
 
         let openai = r#"{"data":[{"id":"gpt-5.4-mini"},{"id":"gpt-5.4-mini-2026-03-17"},{"id":"gpt-6-luna"},{"id":"gpt-transcribe"},{"id":"omni-moderation-latest"},{"id":"text-embedding-3-small"}]}"#;
         assert_eq!(
-            models(Openai, vec![Reply::json(200, openai)])
-                .await
-                .0
-                .unwrap(),
+            models(Openai, vec![Reply::json(200, openai)]).await.0.unwrap(),
             ["gpt-6-luna", "gpt-5.4-mini"]
         );
 
         let router = r#"{"data":[{"id":"a/draws","architecture":{"input_modalities":["text"],"output_modalities":["image"]}},{"id":"b/writes","architecture":{"input_modalities":["text","image"],"output_modalities":["text"]}}]}"#;
         assert_eq!(
-            models(
-                Openrouter,
-                vec![Reply::json(200, "{}"), Reply::json(200, router)]
-            )
-            .await
-            .0
-            .unwrap(),
+            models(Openrouter, vec![Reply::json(200, "{}"), Reply::json(200, router)]).await.0.unwrap(),
             ["b/writes"]
         );
     }
 
     #[tokio::test]
     async fn tells_a_bad_key_from_a_limited_one() {
-        let bad = models(
-            Elevenlabs,
-            vec![Reply::json(
-                401,
-                r#"{"detail":{"status":"invalid_api_key"}}"#,
-            )],
-        )
-        .await
-        .0
-        .unwrap_err();
+        let bad = models(Elevenlabs, vec![Reply::json(401, r#"{"detail":{"status":"invalid_api_key"}}"#)])
+            .await
+            .0
+            .unwrap_err();
         assert_eq!(
             (bad.kind, bad.message.as_str()),
-            (
-                ProblemKind::KeyRejected,
-                "ElevenLabs did not accept this key."
-            )
+            (ProblemKind::KeyRejected, "ElevenLabs did not accept this key.")
         );
-        let limited = models(
-            Elevenlabs,
-            vec![Reply::json(
-                401,
-                r#"{"detail":{"status":"missing_permissions"}}"#,
-            )],
-        )
-        .await;
+        let limited =
+            models(Elevenlabs, vec![Reply::json(401, r#"{"detail":{"status":"missing_permissions"}}"#)])
+                .await;
         assert!(limited.0.unwrap().is_empty());
         let limited = models(
             Openai,
-            vec![Reply::json(
-                403,
-                r#"{"error":{"message":"Missing scopes: api.model.read"}}"#,
-            )],
+            vec![Reply::json(403, r#"{"error":{"message":"Missing scopes: api.model.read"}}"#)],
         )
         .await;
         assert_eq!(limited.0.unwrap(), ["gpt-6-luna"]);
@@ -778,30 +626,17 @@ mod tests {
         let keys = Keys::new(dir.path());
         let paste = |provider, key: &'static str| account_to_check(&keys, provider, Some(key), "");
         let wrong = paste(Groq, " sk-proj-abc ").await.err().unwrap();
-        assert_eq!(
-            wrong.message,
-            "That looks like an OpenAI key. Paste your Groq key here."
-        );
+        assert_eq!(wrong.message, "That looks like an OpenAI key. Paste your Groq key here.");
         assert_eq!(
             paste(Openai, "gsk_abc").await.err().unwrap().message,
             "That looks like a Groq key. Paste your OpenAI key here."
         );
         assert!(paste(Openai, "sk-or-v1-abc").await.is_err());
         assert!(paste(Deepgram, "two words").await.is_err());
+        assert_eq!(paste(Groq, "\"Bearer gsk_abc\"\n").await.unwrap().key, "gsk_abc");
+        assert_eq!(paste(Deepgram, "0123456789abcdef").await.unwrap().key, "0123456789abcdef");
         assert_eq!(
-            paste(Groq, "\"Bearer gsk_abc\"\n").await.unwrap().key,
-            "gsk_abc"
-        );
-        assert_eq!(
-            paste(Deepgram, "0123456789abcdef").await.unwrap().key,
-            "0123456789abcdef"
-        );
-        assert_eq!(
-            account_to_check(&keys, Groq, None, "")
-                .await
-                .err()
-                .unwrap()
-                .kind,
+            account_to_check(&keys, Groq, None, "").await.err().unwrap().kind,
             ProblemKind::KeyMissing
         );
     }
@@ -814,11 +649,7 @@ mod tests {
             "http://localhost:1234/v1/",
             "http://localhost:1234/v1/chat/completions",
         ] {
-            assert_eq!(
-                tidy_address(typed).as_deref(),
-                Some("http://localhost:1234/v1"),
-                "{typed}"
-            );
+            assert_eq!(tidy_address(typed).as_deref(), Some("http://localhost:1234/v1"), "{typed}");
         }
         assert_eq!(
             tidy_address("https://example.com/api/openai").as_deref(),
@@ -830,10 +661,8 @@ mod tests {
     #[tokio::test]
     async fn a_silent_local_server_does_not_hold_up_the_list() {
         let dir = tempfile::tempdir().unwrap();
-        let slow = Server::start(vec![
-            Reply::json(200, r#"{"data":[]}"#).after(Duration::from_secs(5))
-        ])
-        .await;
+        let slow =
+            Server::start(vec![Reply::json(200, r#"{"data":[]}"#).after(Duration::from_secs(5))]).await;
         let mut writing = WritingSettings {
             provider: Some(Ollama),
             model: String::new(),
@@ -841,23 +670,11 @@ mod tests {
             instructions: String::new(),
         };
         let started = std::time::Instant::now();
-        let ollama = |list: Vec<Provider>| {
-            list.into_iter()
-                .find(|provider| provider.id == Ollama)
-                .unwrap()
-        };
-        assert_eq!(
-            ollama(everyone(&Keys::new(dir.path()), &writing).await).reachable,
-            Some(false)
-        );
+        let ollama = |list: Vec<Provider>| list.into_iter().find(|provider| provider.id == Ollama).unwrap();
+        assert_eq!(ollama(everyone(&Keys::new(dir.path()), &writing).await).reachable, Some(false));
         assert!(started.elapsed() < Duration::from_millis(1000));
 
-        writing.base_url = Server::start(vec![Reply::json(200, r#"{"data":[]}"#)])
-            .await
-            .url("/v1");
-        assert_eq!(
-            ollama(everyone(&Keys::new(dir.path()), &writing).await).reachable,
-            Some(true)
-        );
+        writing.base_url = Server::start(vec![Reply::json(200, r#"{"data":[]}"#)]).await.url("/v1");
+        assert_eq!(ollama(everyone(&Keys::new(dir.path()), &writing).await).reachable, Some(true));
     }
 }

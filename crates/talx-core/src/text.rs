@@ -31,17 +31,11 @@ pub fn fold(word: &str) -> String {
     if word.bytes().all(|b| b.is_ascii()) {
         return word.to_ascii_lowercase();
     }
-    word.chars()
-        .flat_map(char::to_lowercase)
-        .map(|c| if c == '\u{2019}' { '\'' } else { c })
-        .collect()
+    word.chars().flat_map(char::to_lowercase).map(|c| if c == '\u{2019}' { '\'' } else { c }).collect()
 }
 
 pub fn words(text: &str) -> Vec<String> {
-    pieces(text)
-        .filter(|(_, k)| *k == Kind::Word)
-        .map(|(p, _)| fold(p))
-        .collect()
+    pieces(text).filter(|(_, k)| *k == Kind::Word).map(|(p, _)| fold(p)).collect()
 }
 
 /// Upper-cases the first letter, leaves the rest.
@@ -80,7 +74,7 @@ pub fn is_unspaced(c: char) -> bool {
 }
 
 /// Number of words. Chinese and Japanese words average about two characters, Thai words about
-/// four letters; counting single characters would make everyone there look twice as fast.
+/// five letters and vowel signs; counting single characters would make everyone there look twice as fast.
 pub fn count_words(text: &str) -> u32 {
     let (mut count, mut dense, mut unspaced) = (0u32, 0u32, 0u32);
     let mut joined = false;
@@ -94,7 +88,7 @@ pub fn count_words(text: &str) -> u32 {
             unspaced += piece.chars().filter(|c| c.is_alphabetic()).count() as u32;
             continue;
         }
-        count += dense.div_ceil(2) + unspaced.div_ceil(4);
+        count += dense.div_ceil(2) + unspaced.div_ceil(5);
         (dense, unspaced) = (0, 0);
         match kind {
             // "well-known" is one word, as in every word processor.
@@ -104,7 +98,7 @@ pub fn count_words(text: &str) -> u32 {
             Kind::Space => joined = false,
         }
     }
-    count + dense.div_ceil(2) + unspaced.div_ceil(4)
+    count + dense.div_ceil(2) + unspaced.div_ceil(5)
 }
 
 #[cfg(test)]

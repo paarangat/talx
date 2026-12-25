@@ -166,7 +166,9 @@ fn command_at_start(command: Command) -> Command {
 fn apologise(app: &AppHandle) {
     let handle = app.clone();
     app.dialog()
-        .message("Talx could not open its data folder. Check that your disk is not full, then start Talx again.")
+        .message(
+            "Talx could not open its data folder. Check that your disk is not full, then start Talx again.",
+        )
         .title("Talx")
         .kind(MessageDialogKind::Error)
         .show(move |_| handle.exit(1));

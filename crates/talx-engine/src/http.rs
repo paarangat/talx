@@ -27,10 +27,7 @@ fn build(local: bool) -> Option<Client> {
     if local {
         builder = builder.no_proxy();
     }
-    builder
-        .build()
-        .map_err(|error| log::error!("no secure connections: {error}"))
-        .ok()
+    builder.build().map_err(|error| log::error!("no secure connections: {error}")).ok()
 }
 
 /// The shared client for `url`. Servers on this computer are never reached through a proxy.
@@ -40,10 +37,7 @@ pub(crate) fn client(url: &str) -> Result<&'static Client> {
     let local = is_local(url);
     let client = if local { &LOCAL } else { &CLOUD }.get_or_init(|| build(local));
     client.as_ref().ok_or_else(|| {
-        problem(
-            ProblemKind::Unknown,
-            "Talx could not set up a secure connection on this computer.",
-        )
+        problem(ProblemKind::Unknown, "Talx could not set up a secure connection on this computer.")
     })
 }
 
@@ -52,10 +46,7 @@ pub(crate) fn is_local(url: &str) -> bool {
         return false;
     };
     let host = url.host_str().unwrap_or_default().trim_matches(['[', ']']);
-    host == "localhost"
-        || host
-            .parse::<std::net::IpAddr>()
-            .is_ok_and(|ip| ip.is_loopback())
+    host == "localhost" || host.parse::<std::net::IpAddr>().is_ok_and(|ip| ip.is_loopback())
 }
 
 /// Time to wait for a recording: enough for a slow upload, short enough to give up on a dictation.
@@ -101,23 +92,15 @@ pub(crate) async fn ask(
     limit: Duration,
     build: impl Fn() -> Result<RequestBuilder>,
 ) -> Result<Value> {
-    exchange(name, limit, build)
-        .await
-        .map_err(|failure| failure.into_problem(name))
+    exchange(name, limit, build).await.map_err(|failure| failure.into_problem(name))
 }
 
 pub(crate) fn unreadable(name: &str) -> Problem {
-    problem(
-        ProblemKind::Unknown,
-        format!("{name} sent an answer Talx could not read. Try again."),
-    )
+    problem(ProblemKind::Unknown, format!("{name} sent an answer Talx could not read. Try again."))
 }
 
 pub(crate) fn too_slow(name: &str) -> Problem {
-    problem(
-        ProblemKind::TimedOut,
-        format!("{name} took too long to answer. Try again."),
-    )
+    problem(ProblemKind::TimedOut, format!("{name} took too long to answer. Try again."))
 }
 
 async fn answer(
@@ -127,11 +110,7 @@ async fn answer(
     let mut second_try = false;
     loop {
         let sent = async {
-            let response = build()
-                .map_err(Sent::Problem)?
-                .send()
-                .await
-                .map_err(Sent::Broken)?;
+            let response = build().map_err(Sent::Problem)?.send().await.map_err(Sent::Broken)?;
             let (status, wait) = (response.status().as_u16(), retry_after(&response));
             Ok::<_, Sent>((status, wait, response.bytes().await.map_err(Sent::Broken)?))
         };
@@ -141,11 +120,7 @@ async fn answer(
                 // Too many requests without a time to wait means the allowance is gone.
                 let wait = wait.or((status != 429).then_some(Duration::from_millis(300)));
                 match wait {
-                    Some(wait)
-                        if !second_try
-                            && (status == 429 || status >= 500)
-                            && wait < LONGEST_WAIT =>
-                    {
+                    Some(wait) if !second_try && (status == 429 || status >= 500) && wait < LONGEST_WAIT => {
                         wait
                     }
                     _ => {
@@ -157,9 +132,7 @@ async fn answer(
             }
             Err(Sent::Problem(problem)) => return Err(Failure::Problem(problem)),
             // A kept-open connection may have been closed by the other side in the meantime.
-            Err(Sent::Broken(error))
-                if !second_try && !error.is_timeout() && !error.is_builder() =>
-            {
+            Err(Sent::Broken(error)) if !second_try && !error.is_timeout() && !error.is_builder() => {
                 Duration::from_millis(200)
             }
             Err(Sent::Broken(error)) => return Err(Failure::Problem(broken(name, &error))),
@@ -175,33 +148,19 @@ enum Sent {
 }
 
 fn retry_after(response: &Response) -> Option<Duration> {
-    let seconds: f32 = response
-        .headers()
-        .get("retry-after")?
-        .to_str()
-        .ok()?
-        .trim()
-        .parse()
-        .ok()?;
+    let seconds: f32 = response.headers().get("retry-after")?.to_str().ok()?.trim().parse().ok()?;
     Duration::try_from_secs_f32(seconds).ok()
 }
 
 /// A request that got no answer at all.
 pub(crate) fn broken(name: &str, error: &reqwest::Error) -> Problem {
     // The address may hold words from the dictionary, so it is not logged.
-    log::warn!(
-        "{name}: no answer (connect {}, timeout {})",
-        error.is_connect(),
-        error.is_timeout()
-    );
+    log::warn!("{name}: no answer (connect {}, timeout {})", error.is_connect(), error.is_timeout());
     if error.is_builder() {
         return refused_key(name);
     }
     if error.url().is_some_and(|url| is_local(url.as_str())) && error.is_connect() {
-        return problem(
-            ProblemKind::Offline,
-            format!("{name} is not running. Start it and try again."),
-        );
+        return problem(ProblemKind::Offline, format!("{name} is not running. Start it and try again."));
     }
     if error.is_timeout() && !error.is_connect() {
         return too_slow(name);
@@ -213,10 +172,7 @@ pub(crate) fn broken(name: &str, error: &reqwest::Error) -> Problem {
 }
 
 pub(crate) fn refused_key(name: &str) -> Problem {
-    problem(
-        ProblemKind::KeyRejected,
-        format!("{name} did not accept this key."),
-    )
+    problem(ProblemKind::KeyRejected, format!("{name} did not accept this key."))
 }
 
 /// Turns a refusal into a sentence. The body is only searched for the provider's own fixed words.
@@ -232,12 +188,7 @@ pub(crate) fn explain(name: &str, status: u16, body: &str) -> Problem {
         "model not found",
         "no endpoints found",
     ]);
-    let too_long = says(&[
-        "context_length",
-        "prompt_too_long",
-        "too large for model",
-        "max_duration",
-    ]);
+    let too_long = says(&["context_length", "prompt_too_long", "too large for model", "max_duration"]);
 
     let (kind, sentence) = match status {
         400 | 403 if says(&["unsupported_country", "location is not supported"]) => (ProblemKind::Unknown, format!("{name} is not available in your country. Choose another engine.")),
@@ -271,25 +222,12 @@ fn code(body: &str) -> String {
     let Ok(body) = serde_json::from_str::<Value>(body) else {
         return String::new();
     };
-    [
-        "/error/code",
-        "/error/type",
-        "/error/status",
-        "/detail/status",
-        "/err_code",
-        "/category",
-        "/error_type",
-    ]
-    .iter()
-    .filter_map(|place| body.pointer(place)?.as_str())
-    .find(|code| {
-        code.len() <= 60
-            && code
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || "_-.".contains(c))
-    })
-    .unwrap_or_default()
-    .to_owned()
+    ["/error/code", "/error/type", "/error/status", "/detail/status", "/err_code", "/category", "/error_type"]
+        .iter()
+        .filter_map(|place| body.pointer(place)?.as_str())
+        .find(|code| code.len() <= 60 && code.chars().all(|c| c.is_ascii_alphanumeric() || "_-.".contains(c)))
+        .unwrap_or_default()
+        .to_owned()
 }
 
 #[cfg(test)]
@@ -305,20 +243,14 @@ mod tests {
 
     #[tokio::test]
     async fn one_retry_when_the_connection_drops_or_the_provider_stumbles() {
-        for first in [
-            Reply::Drop,
-            Reply::json(503, "{}"),
-            Reply::json(429, "{}").header("retry-after", "0.1"),
-        ] {
+        for first in
+            [Reply::Drop, Reply::json(503, "{}"), Reply::json(429, "{}").header("retry-after", "0.1")]
+        {
             let server = Server::start(vec![first, Reply::json(200, r#"{"fine":true}"#)]).await;
             assert_eq!(get(&server, LONG).await.unwrap()["fine"], true);
         }
-        let server = Server::start(vec![
-            Reply::json(500, "{}"),
-            Reply::json(500, "{}"),
-            Reply::json(200, "{}"),
-        ])
-        .await;
+        let server =
+            Server::start(vec![Reply::json(500, "{}"), Reply::json(500, "{}"), Reply::json(200, "{}")]).await;
         assert!(get(&server, LONG).await.is_err());
         assert_eq!(server.seen().len(), 2);
     }
@@ -338,8 +270,7 @@ mod tests {
 
     #[tokio::test]
     async fn gives_up_in_time_and_says_so() {
-        let server =
-            Server::start(vec![Reply::json(200, "{}").after(Duration::from_secs(30))]).await;
+        let server = Server::start(vec![Reply::json(200, "{}").after(Duration::from_secs(30))]).await;
         let problem = get(&server, Duration::from_millis(150)).await.unwrap_err();
         assert_eq!(problem.kind, ProblemKind::TimedOut);
         assert_eq!(problem.message, "Groq took too long to answer. Try again.");
@@ -367,12 +298,7 @@ mod tests {
                 ProblemKind::QuotaReached,
                 "credit is used up",
             ),
-            (
-                401,
-                r#"{"detail":{"status":"missing_permissions"}}"#,
-                ProblemKind::KeyRejected,
-                "not allowed",
-            ),
+            (401, r#"{"detail":{"status":"missing_permissions"}}"#, ProblemKind::KeyRejected, "not allowed"),
             (402, "{}", ProblemKind::QuotaReached, "credit is used up"),
             (
                 429,
@@ -411,11 +337,7 @@ mod tests {
         for (status, body, kind, part) in cases {
             let problem = explain("Groq", status, &format!("{body}{secret}"));
             assert_eq!(problem.kind, kind, "{status} {body}");
-            assert!(
-                problem.message.contains(part),
-                "{status} {body}: {}",
-                problem.message
-            );
+            assert!(problem.message.contains(part), "{status} {body}: {}", problem.message);
             assert!(!problem.message.contains(secret));
         }
         assert_eq!(
@@ -426,11 +348,7 @@ mod tests {
 
     #[test]
     fn knows_this_computer() {
-        for url in [
-            "http://localhost:11434/v1",
-            "http://127.0.0.1:1/",
-            "http://[::1]:80/",
-        ] {
+        for url in ["http://localhost:11434/v1", "http://127.0.0.1:1/", "http://[::1]:80/"] {
             assert!(is_local(url), "{url}");
         }
         assert!(!is_local("https://localhost.example.com/v1"));

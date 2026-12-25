@@ -29,12 +29,7 @@ fn quiet_middle(samples: &[f32]) -> usize {
     let frame = RATE as usize / 5;
     let middle = samples.len() / 2;
     let reach = (samples.len() / 4).min(30 * RATE as usize);
-    let loudness = |start: usize| {
-        samples[start..start + frame]
-            .iter()
-            .map(|s| s * s)
-            .sum::<f32>()
-    };
+    let loudness = |start: usize| samples[start..start + frame].iter().map(|s| s * s).sum::<f32>();
     (middle - reach..=middle + reach - frame.min(reach))
         .step_by(frame / 4)
         .filter(|start| start + frame <= samples.len())
@@ -67,11 +62,7 @@ mod tests {
         sound[55 * second..56 * second].fill(0.0);
         let parts = fit(&sound, usize::MAX, 60.0);
         assert_eq!(parts.len(), 2);
-        assert!(
-            (55.0..=56.0).contains(&parts[0].seconds),
-            "{}",
-            parts[0].seconds
-        );
+        assert!((55.0..=56.0).contains(&parts[0].seconds), "{}", parts[0].seconds);
         assert!((parts[0].seconds + parts[1].seconds - 100.0).abs() < 0.001);
 
         assert_eq!(fit(&sound, usize::MAX, 100.0).len(), 1);
@@ -83,11 +74,7 @@ mod tests {
     #[test]
     fn joins_pieces() {
         assert_eq!(
-            join([
-                "Hello there. ".into(),
-                String::new(),
-                " How are you?".into()
-            ]),
+            join(["Hello there. ".into(), String::new(), " How are you?".into()]),
             "Hello there. How are you?"
         );
         assert_eq!(join(["你好。".into(), "再见。".into()]), "你好。再见。");

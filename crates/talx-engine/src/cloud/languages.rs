@@ -92,11 +92,7 @@ const SONIOX: &str = "af sq ar az eu be bn bs bg ca zh hr cs da nl en et fi fr g
 
 /// "pt-BR" → "pt", "nb" → "no".
 fn base(code: &str) -> String {
-    let code = code
-        .split(['-', '_'])
-        .next()
-        .unwrap_or_default()
-        .to_ascii_lowercase();
+    let code = code.split(['-', '_']).next().unwrap_or_default().to_ascii_lowercase();
     match code.as_str() {
         "nb" | "nn" => "no",
         "fil" => "tl",
@@ -111,11 +107,7 @@ fn base(code: &str) -> String {
 /// Two-letter codes without repeats, in the order you chose.
 pub(super) fn codes(languages: &[String]) -> Vec<String> {
     let mut codes: Vec<String> = vec![];
-    for code in languages
-        .iter()
-        .map(|language| base(language))
-        .filter(|code| !code.is_empty())
-    {
+    for code in languages.iter().map(|language| base(language)).filter(|code| !code.is_empty()) {
         if !codes.contains(&code) {
             codes.push(code);
         }
@@ -127,9 +119,7 @@ pub(super) fn codes(languages: &[String]) -> Vec<String> {
 /// languages would push the others out.
 fn known(languages: &[String], list: &str) -> Vec<String> {
     let codes = codes(languages);
-    let all = codes
-        .iter()
-        .all(|code| list.split(' ').any(|known| known == code));
+    let all = codes.iter().all(|code| list.split(' ').any(|known| known == code));
     if all {
         codes
     } else {
@@ -145,14 +135,9 @@ pub(super) fn only_one(languages: &[String]) -> Option<String> {
 
 /// Query pairs. English and Chinese keep their region, because it decides the spelling.
 pub(super) fn deepgram(languages: &[String]) -> Vec<(&'static str, String)> {
-    const REGIONAL: &[&str] = &[
-        "en-US", "en-GB", "en-AU", "en-NZ", "en-IN", "zh-CN", "zh-HK",
-    ];
+    const REGIONAL: &[&str] = &["en-US", "en-GB", "en-AU", "en-NZ", "en-IN", "zh-CN", "zh-HK"];
     if let [only] = languages {
-        if let Some(region) = REGIONAL
-            .iter()
-            .find(|region| region.eq_ignore_ascii_case(only))
-        {
+        if let Some(region) = REGIONAL.iter().find(|region| region.eq_ignore_ascii_case(only)) {
             return vec![("language", (*region).to_owned())];
         }
     }
@@ -177,10 +162,7 @@ pub(super) fn assemblyai(languages: &[String]) -> Vec<String> {
 pub(super) fn mistral(languages: &[String]) -> Vec<String> {
     let codes = known(languages, MISTRAL);
     let refused = codes.len() > 5
-        || codes.len() > 1
-            && codes
-                .iter()
-                .any(|code| MISTRAL_ALONE.split(' ').any(|alone| alone == code));
+        || codes.len() > 1 && codes.iter().any(|code| MISTRAL_ALONE.split(' ').any(|alone| alone == code));
     if refused {
         vec![]
     } else {
@@ -193,18 +175,11 @@ pub(super) fn soniox(languages: &[String]) -> Vec<String> {
 }
 
 pub(super) fn gemini(languages: &[String]) -> Vec<String> {
-    const REGIONAL: &[&str] = &[
-        "en-GB", "en-IN", "en-US", "pt-BR", "pt-PT", "es-419", "es-US",
-    ];
+    const REGIONAL: &[&str] = &["en-GB", "en-IN", "en-US", "pt-BR", "pt-PT", "es-419", "es-US"];
     let mut out: Vec<String> = vec![];
     for language in languages {
-        let region = REGIONAL
-            .iter()
-            .find(|region| region.eq_ignore_ascii_case(language));
-        let code = region
-            .copied()
-            .or_else(|| row(&base(language)).map(|row| row.3))
-            .unwrap_or_default();
+        let region = REGIONAL.iter().find(|region| region.eq_ignore_ascii_case(language));
+        let code = region.copied().or_else(|| row(&base(language)).map(|row| row.3)).unwrap_or_default();
         if code.is_empty() {
             return vec![];
         }
@@ -221,9 +196,8 @@ fn row(code: &str) -> Option<&'static (&'static str, &'static str, &'static str,
 
 /// What a provider heard ("English", "eng", "en-US") as a short code.
 pub(super) fn heard(said: &str) -> Option<String> {
-    if let Some(row) = TABLE
-        .iter()
-        .find(|row| row.2.eq_ignore_ascii_case(said) || row.1.eq_ignore_ascii_case(said))
+    if let Some(row) =
+        TABLE.iter().find(|row| row.2.eq_ignore_ascii_case(said) || row.1.eq_ignore_ascii_case(said))
     {
         return Some(row.0.to_owned());
     }
@@ -248,26 +222,16 @@ mod tests {
         assert_eq!(deepgram(&list(&["en-GB"])), [("language", "en-GB".into())]);
         assert_eq!(
             deepgram(&list(&["en", "hi"])),
-            [
-                ("language", "multi".into()),
-                ("language_hint", "en".into()),
-                ("language_hint", "hi".into())
-            ]
+            [("language", "multi".into()), ("language_hint", "en".into()), ("language_hint", "hi".into())]
         );
         // Welsh is not on Deepgram's list and would get the whole recording refused.
-        assert_eq!(
-            deepgram(&list(&["en", "cy"])),
-            [("language", "multi".into())]
-        );
+        assert_eq!(deepgram(&list(&["en", "cy"])), [("language", "multi".into())]);
 
         assert_eq!(mistral(&list(&["hi"])), ["hi"]);
         assert_eq!(mistral(&list(&["en", "fr"])), ["en", "fr"]);
         assert!(mistral(&list(&["en", "hi"])).is_empty());
 
-        assert_eq!(
-            gemini(&list(&["hi", "en-GB", "zh"])),
-            ["hi-IN", "en-GB", "cmn-Hans-CN"]
-        );
+        assert_eq!(gemini(&list(&["hi", "en-GB", "zh"])), ["hi-IN", "en-GB", "cmn-Hans-CN"]);
         assert!(gemini(&list(&["en", "ta"])).is_empty());
         assert_eq!(soniox(&list(&["nb", "en-US"])), ["no", "en"]);
         assert_eq!(assemblyai(&list(&["en-GB"])), ["en_uk"]);

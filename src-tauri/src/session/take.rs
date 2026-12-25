@@ -175,7 +175,13 @@ impl Take {
 }
 
 /// The row as it looks before a word is known.
-pub fn blank_row(id: String, created_at: i64, app: Option<AppRef>, style: &Style, settings: &Settings) -> DictationDetail {
+pub fn blank_row(
+    id: String,
+    created_at: i64,
+    app: Option<AppRef>,
+    style: &Style,
+    settings: &Settings,
+) -> DictationDetail {
     DictationDetail {
         dictation: Dictation {
             id,

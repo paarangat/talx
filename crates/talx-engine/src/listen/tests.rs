@@ -1,5 +1,5 @@
 use super::*;
-use crate::{local, keys::Keys, vad::Vad, EngineConfig, Inner, RATE};
+use crate::{keys::Keys, local, vad::Vad, EngineConfig, Inner, RATE};
 use parking_lot::Mutex;
 use std::path::Path;
 use talx_core::{Place, Settings};
@@ -9,8 +9,14 @@ use tempfile::TempDir;
 fn engine(models: &[&'static str]) -> (Engine, TempDir) {
     let folder = tempfile::tempdir().unwrap();
     let path = folder.path().to_path_buf();
-    let config = EngineConfig { data_dir: path.clone(), resource_dir: path.clone(), worker_exe: path.clone() };
-    let inner = Inner { config, keys: Keys::new(&path), local: local::tests::fake(&path, models), vad: Vad::new(Path::new("/nowhere")) };
+    let config =
+        EngineConfig { data_dir: path.clone(), resource_dir: path.clone(), worker_exe: path.clone() };
+    let inner = Inner {
+        config,
+        keys: Keys::new(&path),
+        local: local::tests::fake(&path, models),
+        vad: Vad::new(Path::new("/nowhere")),
+    };
     (Engine { inner: Arc::new(inner) }, folder)
 }
 
@@ -23,13 +29,18 @@ fn request(model: &str) -> Request {
 }
 
 fn sound(parts: &[(f32, bool)]) -> Vec<f32> {
-    let part = |&(seconds, loud): &(f32, bool)| (0..(seconds * RATE as f32) as usize).map(move |i| if loud { 0.3 * (i as f32 * 0.3).sin() } else { 0.0 });
+    let part = |&(seconds, loud): &(f32, bool)| {
+        (0..(seconds * RATE as f32) as usize)
+            .map(move |i| if loud { 0.3 * (i as f32 * 0.3).sin() } else { 0.0 })
+    };
     parts.iter().flat_map(part).collect()
 }
 
 /// The number of samples in each segment that was heard.
 fn counts(text: &str) -> Vec<usize> {
-    text.split(", ").filter_map(|part| part.trim_matches([' ', ',']).strip_suffix(" samples")?.parse().ok()).collect()
+    text.split(", ")
+        .filter_map(|part| part.trim_matches([' ', ',']).strip_suffix(" samples")?.parse().ok())
+        .collect()
 }
 
 async fn listen(engine: &Engine, request: Request, samples: &[f32]) -> (Result<Transcript>, Vec<Heard>) {
@@ -63,12 +74,21 @@ async fn live_and_whole_hear_the_same_and_words_appear_on_the_way() {
     let (live, events) = listen(&engine, request("good"), &samples).await;
     let live = live.unwrap();
     assert_eq!(counts(&live.text).len(), 3, "{}", live.text);
-    let settled = events.iter().filter_map(|event| if let Heard::Words(words) = event { Some(counts(&words.settled).len()) } else { None });
+    let settled = events.iter().filter_map(|event| {
+        if let Heard::Words(words) = event {
+            Some(counts(&words.settled).len())
+        } else {
+            None
+        }
+    });
     let settled: Vec<usize> = settled.collect();
     assert!(settled.is_sorted() && settled.last() == Some(&3), "{settled:?}");
 
     let progress = Mutex::new(Vec::new());
-    let whole = engine.transcribe(Arc::new(samples), &request("good"), |done| progress.lock().push(done)).await.unwrap();
+    let whole = engine
+        .transcribe(Arc::new(samples), &request("good"), |done| progress.lock().push(done))
+        .await
+        .unwrap();
     assert_eq!(whole, live);
     let progress = progress.into_inner();
     assert!(progress.is_sorted() && progress.len() == 5 && progress[4] == 1.0, "{progress:?}");
@@ -80,7 +100,12 @@ async fn keep_listening_sends_every_piece_once() {
     let request = Request { piece_after_ms: Some(1_000), ..request("good") };
     let samples = sound(&[(2.0, true), (1.4, false), (12.0, true), (1.1, false), (1.0, false), (0.5, true)]);
     let (rest, events) = listen(&engine, request, &samples).await;
-    let pieces: Vec<usize> = events.iter().filter_map(|event| if let Heard::Piece(piece) = event { Some(counts(&piece.text).len()) } else { None }).collect();
+    let pieces: Vec<usize> = events
+        .iter()
+        .filter_map(
+            |event| if let Heard::Piece(piece) = event { Some(counts(&piece.text).len()) } else { None },
+        )
+        .collect();
     assert_eq!(pieces, [1, 1]);
     assert_eq!(counts(&rest.unwrap().text).len(), 1, "only what came after the last piece");
 }

@@ -192,7 +192,11 @@ impl Registered {
                 if matches!(action, Action::Dictate | Action::EditSelection) {
                     let held = held_modifiers(keys);
                     if !held.is_empty() {
-                        chords.push((Shortcut::new(Some(cancel.mods | held), cancel.key), Action::Cancel, false));
+                        chords.push((
+                            Shortcut::new(Some(cancel.mods | held), cancel.key),
+                            Action::Cancel,
+                            false,
+                        ));
                     }
                 }
             }

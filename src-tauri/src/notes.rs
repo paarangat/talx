@@ -67,7 +67,8 @@ fn append_to_doc(doc: &str, text: &str) -> String {
             Err(_) => return doc.to_string(),
         }
     };
-    let added = paragraphs(text).map(|p| json!({ "type": "paragraph", "content": [{ "type": "text", "text": p }] }));
+    let added =
+        paragraphs(text).map(|p| json!({ "type": "paragraph", "content": [{ "type": "text", "text": p }] }));
     let Some(object) = root.as_object_mut() else { return doc.to_string() };
     match object.entry("content").or_insert_with(|| json!([])) {
         Value::Array(content) => {
@@ -168,8 +169,10 @@ pub fn with_front_matter(note: &Note) -> String {
 
 /// A name every system accepts, still recognisable as the title.
 fn file_name(title: &str) -> String {
-    let clean: String =
-        title.chars().map(|c| if c.is_control() || r#"/\:*?"<>|#^[]"#.contains(c) { ' ' } else { c }).collect();
+    let clean: String = title
+        .chars()
+        .map(|c| if c.is_control() || r#"/\:*?"<>|#^[]"#.contains(c) { ' ' } else { c })
+        .collect();
     let mut name = String::new();
     for word in clean.split_whitespace() {
         // 255 bytes is the limit nearly everywhere; leave room for " 12.md".
@@ -206,8 +209,10 @@ mod tests {
             Self(path)
         }
         fn names(&self) -> Vec<String> {
-            let mut names: Vec<_> =
-                fs::read_dir(&self.0).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+            let mut names: Vec<_> = fs::read_dir(&self.0)
+                .unwrap()
+                .map(|e| e.unwrap().file_name().into_string().unwrap())
+                .collect();
             names.sort();
             names
         }
@@ -235,7 +240,8 @@ mod tests {
     fn a_mirror_never_touches_files_it_did_not_write() {
         let f = Folder::new();
         fs::write(f.0.join("Plans.md"), "mine").unwrap();
-        fs::write(f.0.join("Plans 2.md"), "---\ntitle: x\n---\nalso mine, it says talx-id: a\ntalx-id: a\n").unwrap();
+        fs::write(f.0.join("Plans 2.md"), "---\ntitle: x\n---\nalso mine, it says talx-id: a\ntalx-id: a\n")
+            .unwrap();
         mirror(&f.0, &note("a", "Plans", "one")).unwrap();
         mirror(&f.0, &note("a", "Plans", "two")).unwrap();
         assert_eq!(f.names(), ["Plans 2.md", "Plans 3.md", "Plans.md"]);
@@ -286,7 +292,10 @@ mod tests {
     #[test]
     fn titles_come_from_the_first_words() {
         assert_eq!(title_from("Call the bank. Then lunch."), "Call the bank");
-        assert_eq!(title_from("\n  so we should think about what comes next after the launch party"), "so we should think about what comes next");
+        assert_eq!(
+            title_from("\n  so we should think about what comes next after the launch party"),
+            "so we should think about what comes next"
+        );
         assert_eq!(title_from("…"), "");
         assert_eq!(title_from(&"語".repeat(80)).chars().count(), 48);
     }

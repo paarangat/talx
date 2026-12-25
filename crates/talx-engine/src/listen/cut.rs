@@ -28,11 +28,25 @@ pub(super) struct Rules {
 
 impl Rules {
     /// Speech models take about 30 seconds at a time.
-    pub const DEVICE: Self =
-        Self { pauses: &[(0, frames(4_000)), (frames(10_000), frames(1_000)), (frames(16_000), frames(500)), (frames(20_000), frames(250))], longest: frames(25_000) };
+    pub const DEVICE: Self = Self {
+        pauses: &[
+            (0, frames(4_000)),
+            (frames(10_000), frames(1_000)),
+            (frames(16_000), frames(500)),
+            (frames(20_000), frames(250)),
+        ],
+        longest: frames(25_000),
+    };
     /// Providers take long recordings and charge a minimum per request, so fewer and longer ones.
-    pub const CLOUD: Self =
-        Self { pauses: &[(0, frames(15_000)), (frames(30_000), frames(4_000)), (frames(120_000), frames(1_000)), (frames(240_000), frames(300))], longest: frames(300_000) };
+    pub const CLOUD: Self = Self {
+        pauses: &[
+            (0, frames(15_000)),
+            (frames(30_000), frames(4_000)),
+            (frames(120_000), frames(1_000)),
+            (frames(240_000), frames(300)),
+        ],
+        longest: frames(300_000),
+    };
 
     pub fn of(place: Place) -> &'static Self {
         match place {
@@ -74,7 +88,15 @@ struct Cutter {
 
 impl Cutter {
     fn new(rules: &'static Rules) -> Self {
-        Self { rules, gate: Gate::default(), now: 0, likely: VecDeque::new(), floor: 0, open: None, spoken_until: 0 }
+        Self {
+            rules,
+            gate: Gate::default(),
+            now: 0,
+            likely: VecDeque::new(),
+            floor: 0,
+            open: None,
+            spoken_until: 0,
+        }
     }
 
     fn push(&mut self, likely: f32) -> Option<Cut> {
@@ -206,7 +228,10 @@ impl Sound {
     }
 
     fn segment(&self, cut: Cut) -> Segment {
-        Segment { samples: Arc::new(self.samples[cut.start - self.offset..cut.end - self.offset].to_vec()), cut }
+        Segment {
+            samples: Arc::new(self.samples[cut.start - self.offset..cut.end - self.offset].to_vec()),
+            cut,
+        }
     }
 
     /// Where the last word ended; 0 when nobody has spoken yet.
@@ -226,7 +251,9 @@ mod tests {
     /// (seconds, likely) after each other.
     fn cuts(rules: &'static Rules, sound: &[(f32, f32)]) -> Vec<(f32, f32)> {
         let mut cutter = Cutter::new(rules);
-        let frames = sound.iter().flat_map(|&(seconds, likely)| std::iter::repeat_n(likely, (seconds / 0.032).round() as usize));
+        let frames = sound
+            .iter()
+            .flat_map(|&(seconds, likely)| std::iter::repeat_n(likely, (seconds / 0.032).round() as usize));
         let mut found: Vec<Cut> = frames.filter_map(|likely| cutter.push(likely)).collect();
         found.extend(cutter.close());
         found.iter().map(|cut| (cut.start as f32 / RATE as f32, cut.end as f32 / RATE as f32)).collect()
@@ -234,21 +261,35 @@ mod tests {
 
     fn close_to(found: &[(f32, f32)], expected: &[(f32, f32)]) {
         let near = |a: f32, b: f32| (a - b).abs() < 0.07;
-        let right = found.len() == expected.len() && found.iter().zip(expected).all(|(a, b)| near(a.0, b.0) && near(a.1, b.1));
+        let right = found.len() == expected.len()
+            && found.iter().zip(expected).all(|(a, b)| near(a.0, b.0) && near(a.1, b.1));
         assert!(right, "{found:?} instead of {expected:?}");
     }
 
     #[test]
     fn silence_and_clicks_are_left_out_and_words_get_some_air() {
         close_to(&cuts(&Rules::DEVICE, &[(60.0, 0.1), (0.064, 0.9), (30.0, 0.0)]), &[]);
-        close_to(&cuts(&Rules::DEVICE, &[(3.0, 0.0), (0.5, 0.9), (0.4, 0.1), (0.5, 0.9), (2.0, 0.0)]), &[(2.68, 4.656)]);
+        close_to(
+            &cuts(&Rules::DEVICE, &[(3.0, 0.0), (0.5, 0.9), (0.4, 0.1), (0.5, 0.9), (2.0, 0.0)]),
+            &[(2.68, 4.656)],
+        );
         // From the first sample to the last.
         close_to(&cuts(&Rules::DEVICE, &[(1.0, 0.9)]), &[(0.0, 1.0)]);
     }
 
     #[test]
     fn the_longer_a_segment_the_shorter_the_pause_that_ends_it() {
-        let talk = [(5.0, 0.9), (1.5, 0.0), (7.0, 0.9), (0.6, 0.0), (1.0, 0.9), (1.2, 0.0), (17.0, 0.9), (0.6, 0.0), (5.0, 0.9)];
+        let talk = [
+            (5.0, 0.9),
+            (1.5, 0.0),
+            (7.0, 0.9),
+            (0.6, 0.0),
+            (1.0, 0.9),
+            (1.2, 0.0),
+            (17.0, 0.9),
+            (0.6, 0.0),
+            (5.0, 0.9),
+        ];
         close_to(&cuts(&Rules::DEVICE, &talk), &[(0.0, 15.356), (15.98, 33.556), (33.58, 38.9)]);
         close_to(&cuts(&Rules::CLOUD, &talk), &[(0.0, 38.9)]);
         close_to(&cuts(&Rules::DEVICE, &[(1.0, 0.9), (6.0, 0.0), (1.0, 0.9)]), &[(0.0, 1.256), (6.68, 8.0)]);
@@ -267,7 +308,8 @@ mod tests {
     fn live_and_finished_recordings_are_cut_the_same_way() {
         let detector = || crate::vad::Vad::new(std::path::Path::new("/nowhere")).detector();
         let loud = |i: usize| (i / 40_000) % 3 != 1 || (i / 200_000) % 2 == 1;
-        let samples: Vec<f32> = (0..1_000_123).map(|i| if loud(i) { 0.3 * (i as f32 * 0.3).sin() } else { 0.0 }).collect();
+        let samples: Vec<f32> =
+            (0..1_000_123).map(|i| if loud(i) { 0.3 * (i as f32 * 0.3).sin() } else { 0.0 }).collect();
         let planned = plan(detector(), &samples, &Rules::DEVICE);
         let mut sound = Sound::new(detector(), &Rules::DEVICE);
         let mut live: Vec<Segment> = samples.chunks(1_600).flat_map(|chunk| sound.push(chunk)).collect();
