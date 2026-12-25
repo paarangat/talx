@@ -1,19 +1,21 @@
 //! Hears a sound file the way Talx does: `cargo run --example hear -- <data dir> <model id> <file>`.
-//! Downloads the model into `<data dir>/models` when it is not there.
+//! Downloads the model into `<data dir>/models` when it is not there. The checks on every pull
+//! request use it to make sure that a real sentence is understood on every system.
 
 use std::path::PathBuf;
+use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Instant;
 use talx_core::{Place, Settings};
 use talx_engine::{audio, listen::Heard, run_worker_if_asked, Engine, EngineConfig, Request, RATE};
 
 #[tokio::main]
-async fn main() {
+async fn main() -> ExitCode {
     run_worker_if_asked();
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let [data_dir, model, file] = &arguments[..] else {
         eprintln!("hear <data dir> <model id> <file>");
-        return;
+        return ExitCode::FAILURE;
     };
     let config = EngineConfig {
         data_dir: data_dir.into(),
@@ -29,8 +31,12 @@ async fn main() {
     speech.live_words = true;
     let request = Request { speech, vocabulary: Vec::new(), piece_after_ms: None };
 
-    if let Err(problem) = hear(&engine, request, file).await {
-        eprintln!("{:?}: {}", problem.kind, problem.message);
+    match hear(&engine, request, file).await {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(problem) => {
+            eprintln!("{:?}: {}", problem.kind, problem.message);
+            ExitCode::FAILURE
+        }
     }
 }
 

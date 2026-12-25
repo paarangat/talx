@@ -2,11 +2,11 @@ import { Check } from "lucide-react";
 import { useReducer, useState } from "react";
 import { call } from "../lib/ipc";
 import { useMicrophones, usePermissions, useSettings } from "../lib/queries";
+import { type Hearing, useMicrophoneTest } from "../lib/useMicrophoneTest";
 import { Icon, LivePrint, Select, toastProblem } from "../ui";
 import styles from "./Onboarding.module.css";
 import { Step } from "./Step";
 import type { Way } from "./steps";
-import { type Hearing, useMicrophoneTest } from "./useMicrophoneTest";
 
 const STATUS: Record<Hearing, string> = {
   waiting: "The line moves when Talx hears you.",
@@ -37,7 +37,12 @@ export function Microphone({ way }: { way: Way }) {
   const [round, testAgain] = useReducer((count: number) => count + 1, 0);
   const [asking, setAsking] = useState(false);
   const allowed = permissions?.microphone === "granted";
-  const { hearing, problem } = useMicrophoneTest(allowed, round);
+  const { data: microphones } = useMicrophones();
+  // Plugging one in starts the test again.
+  const { hearing, problem } = useMicrophoneTest(
+    allowed && !!microphones?.length,
+    [round, ...(microphones ?? []).map(({ id }) => id)].join(),
+  );
   if (!permissions) return null;
 
   const ask = () => {
@@ -74,7 +79,9 @@ export function Microphone({ way }: { way: Way }) {
           {denied
             ? "The microphone is switched off for Talx. Switch it on in the system settings, then come back here."
             : allowed
-              ? (problem?.message ?? STATUS[hearing])
+              ? microphones?.length === 0
+                ? "This computer has no microphone yet. Plug one in, or go on and do it later."
+                : (problem?.message ?? STATUS[hearing])
               : "Your system asks you once. Talx listens only while you dictate."}
         </p>
         {allowed && <ChooseMicrophone onChosen={testAgain} />}
