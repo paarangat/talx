@@ -27,7 +27,7 @@
   font-weight: 500;
   box-shadow: var(--float);
   pointer-events: auto;
-  animation: rise var(--slow) var(--ease);
+  animation: global(rise) var(--slow) var(--ease);
 }
 .toast:has(button) {
   padding-right: 6px;

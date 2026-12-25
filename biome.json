@@ -16,6 +16,9 @@
   "linter": {
     "rules": {
       "preset": "recommended",
+      "correctness": {
+        "noUnknownFunction": { "level": "error", "options": { "ignore": ["global"] } }
+      },
       "style": {
         "noNonNullAssertion": "off"
       }

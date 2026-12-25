@@ -78,7 +78,7 @@
     0 0 0 1px var(--line),
     var(--float);
   overflow: hidden;
-  animation: rise var(--mid) var(--ease);
+  animation: global(rise) var(--mid) var(--ease);
 }
 .option {
   position: relative;
