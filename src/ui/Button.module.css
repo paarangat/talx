@@ -126,7 +126,7 @@
     0 0 0 1px var(--line),
     var(--float);
   font-size: var(--t-small);
-  animation: fade var(--fast);
+  animation: global(fade) var(--fast);
 }
 
 /* Backgrounds vanish when the system picks the colours, so buttons get an outline there. */

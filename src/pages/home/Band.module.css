@@ -47,7 +47,7 @@
   font-size: var(--t-small);
   line-height: 1.45;
   pointer-events: none;
-  animation: fade var(--fast);
+  animation: global(fade) var(--fast);
 }
 .tip b {
   display: block;

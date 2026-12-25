@@ -14,7 +14,7 @@
   max-width: calc(720px + 2 * var(--gutter));
   margin-inline: auto;
   padding: clamp(40px, 12vh, 112px) var(--gutter) var(--s6);
-  animation: fade var(--slow);
+  animation: global(fade) var(--slow);
 }
 .column h1 {
   margin-top: 4px;

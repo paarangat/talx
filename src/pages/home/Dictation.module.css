@@ -75,7 +75,7 @@
 
 .changes {
   margin-top: var(--s4);
-  animation: fade var(--mid);
+  animation: global(fade) var(--mid);
 }
 .changes li {
   display: flex;

@@ -7,7 +7,7 @@
   align-items: start;
   padding: 88px 24px 24px;
   background: var(--veil);
-  animation: fade var(--fast);
+  animation: global(fade) var(--fast);
 }
 .palette {
   display: grid;
@@ -20,7 +20,7 @@
   background: var(--lift);
   box-shadow: var(--modal);
   overflow: hidden;
-  animation: rise var(--slow) var(--ease);
+  animation: global(rise) var(--slow) var(--ease);
 }
 .field {
   display: flex;

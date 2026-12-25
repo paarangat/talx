@@ -7,7 +7,7 @@
   padding: 24px;
   overflow: auto;
   background: var(--veil);
-  animation: fade var(--fast);
+  animation: global(fade) var(--fast);
 }
 .dialog {
   --btn-h: 2.25rem;
@@ -18,7 +18,7 @@
   border-radius: var(--r-pop);
   background: var(--lift);
   box-shadow: var(--modal);
-  animation: rise var(--slow) var(--ease);
+  animation: global(rise) var(--slow) var(--ease);
 }
 .title {
   font-size: var(--t-read);
@@ -47,7 +47,7 @@
   box-shadow:
     0 0 0 1px var(--line),
     var(--float);
-  animation: rise var(--mid) var(--ease);
+  animation: global(rise) var(--mid) var(--ease);
 }
 .item {
   display: flex;

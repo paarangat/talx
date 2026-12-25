@@ -4,7 +4,7 @@
   padding: var(--s4);
   border-radius: var(--r-pop);
   background: var(--sheet2);
-  animation: fade var(--mid);
+  animation: global(fade) var(--mid);
   --soft: var(--sheet);
   --quiet-hover: var(--well);
 }

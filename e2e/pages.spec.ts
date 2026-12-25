@@ -37,9 +37,12 @@ async function settled(page: Page) {
   });
 }
 
+/** Words that arrive late still fade in and are pale until then. A real fault stays and fails. */
 async function expectAccessible(axe: AxeBuilder) {
-  const { violations } = await axe.analyze();
-  expect(violations.map(({ id, nodes }) => [id, ...nodes.map(({ html }) => html)])).toEqual([]);
+  await expect(async () => {
+    const { violations } = await axe.analyze();
+    expect(violations.map(({ id, nodes }) => [id, ...nodes.map(({ html }) => html)])).toEqual([]);
+  }).toPass({ timeout: 20_000 });
 }
 
 async function expectGood(page: Page) {
@@ -121,6 +124,23 @@ for (const theme of ["light", "dark"]) {
     }
   });
 }
+
+// The library that draws lists and menus blocks the page until their animation has ended. One whose
+// keyframes do not exist never ends, and then nothing can be clicked any more.
+test("a list and a menu let go of the page once something is chosen", async ({ page }) => {
+  await page.goto("/?onboarding&platform=macos");
+  await page.getByRole("button", { name: "Allow microphone" }).click();
+  await page.getByRole("combobox", { name: "Microphone" }).click();
+  await page.getByRole("option", { name: "USB microphone" }).click();
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await page.getByRole("button", { name: "Add language" }).click();
+  await page.getByRole("menuitem", { name: "Hindi" }).click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByText("Step 1 of 4").waitFor();
+});
 
 const FACES = [
   "listening",
