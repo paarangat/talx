@@ -4,7 +4,14 @@ use super::{
     layer_shell, pill,
     place::{Area, Rect},
 };
-use gtk::{gdk, glib::object::Cast, prelude::*};
+use gtk::{
+    gdk,
+    glib::{
+        object::Cast,
+        translate::{from_glib_full, ToGlibPtr},
+    },
+    prelude::*,
+};
 use std::env::{set_var, var, var_os};
 use talx_core::PillAnchor;
 use tauri::{AppHandle, LogicalPosition, LogicalSize, WebviewWindow};
@@ -58,14 +65,13 @@ pub fn build_pill(app: &AppHandle) -> tauri::Result<()> {
 
 /// The screen with the active window, or with the mouse. In GTK units, which already are pixels of
 /// the page.
-#[allow(deprecated)] // `active_window` has no successor in GTK 3.
 pub fn free_area() -> Option<Area> {
     let display = gdk::Display::default()?;
-    let active = display.default_screen().active_window();
-    let monitor = active.and_then(|window| display.monitor_at_window(&window)).or_else(|| {
-        let (_, x, y) = display.default_seat()?.pointer()?.position();
-        display.monitor_at_point(x, y)
-    });
+    let monitor =
+        active_window(&display).and_then(|window| display.monitor_at_window(&window)).or_else(|| {
+            let (_, x, y) = display.default_seat()?.pointer()?.position();
+            display.monitor_at_point(x, y)
+        });
     // Wayland tells neither. There the desktop picks the screen, and this is only about the size.
     let monitor = monitor.or_else(|| display.monitor(0))?;
     let free = monitor.workarea();
@@ -76,6 +82,13 @@ pub fn free_area() -> Option<Area> {
         height: free.height().into(),
     };
     Some(Area { rect, scale: 1.0 })
+}
+
+/// The window with the keyboard, whichever app it belongs to. The bindings leave this one out.
+fn active_window(display: &gdk::Display) -> Option<gdk::Window> {
+    let screen = display.default_screen();
+    // SAFETY: the screen is alive, and the answer is nothing or a window that is ours to release.
+    unsafe { from_glib_full(gdk::ffi::gdk_screen_get_active_window(screen.to_glib_none().0)) }
 }
 
 pub fn show_pill(window: &WebviewWindow, at: Rect, anchor: PillAnchor) {

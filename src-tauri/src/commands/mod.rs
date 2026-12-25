@@ -122,7 +122,7 @@ mod tests {
         let start = format!(" fn {name}(");
         let rest = RUST.iter().find_map(|file| file.split(&start).nth(1)).expect(name);
         let list = rest.split(") ").next().unwrap();
-        let names = list.split(", ").filter_map(|a| a.trim().split_once(": "));
+        let names = list.split(',').filter_map(|a| a.trim().split_once(": "));
         let from_outside =
             names.filter(|(_, kind)| !["App<", "AppHandle"].iter().any(|t| kind.starts_with(t)));
         let mut names: Vec<_> = from_outside.map(|(name, _)| camel(name)).collect();
