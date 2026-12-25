@@ -178,7 +178,6 @@
 }
 .text {
   max-width: 20rem;
-  text-wrap: pretty;
 }
 .why {
   padding-bottom: 0.25rem;

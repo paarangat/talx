@@ -1,3 +1,4 @@
+import { locale } from "../../lib/format";
 import { layers, line, open, STEP, strokes } from "../../ui/print/draw";
 
 /** The year: a line for every month, a swell for every day. Days to come are the bare line. */
@@ -8,7 +9,7 @@ export interface YearDay {
   words: number;
 }
 
-const monthOf = new Intl.DateTimeFormat(navigator.language, { month: "short" });
+const monthOf = new Intl.DateTimeFormat(locale, { month: "short" });
 /** This many words in a day reach the full height. */
 const FULL = 2300;
 

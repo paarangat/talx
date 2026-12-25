@@ -1,5 +1,5 @@
 import { type KeyboardEvent, type PointerEvent, useCallback, useMemo, useState } from "react";
-import { isoDate, plural } from "../../lib/format";
+import { isoDate, locale, plural } from "../../lib/format";
 import { useDays, useStats } from "../../lib/queries";
 import { Canvas, Page } from "../../ui";
 import { dayAt, drawYear, type YearDay } from "./drawYear";
@@ -7,8 +7,8 @@ import { streakLine } from "./streak";
 import { useToday } from "./useToday";
 import styles from "./Year.module.css";
 
-const dateOf = new Intl.DateTimeFormat(navigator.language, { day: "numeric", month: "long" });
-const monthOf = new Intl.DateTimeFormat(navigator.language, { month: "long" });
+const dateOf = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" });
+const monthOf = new Intl.DateTimeFormat(locale, { month: "long" });
 
 /** Every day from 1 January to today, also the quiet ones. */
 function useYear() {

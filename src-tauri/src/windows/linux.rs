@@ -95,14 +95,15 @@ pub fn show_pill(window: &WebviewWindow, at: Rect, anchor: PillAnchor) {
     let Ok(gtk_window) = window.gtk_window() else {
         return;
     };
+    // `show` alone would leave out the page, which was made while the window was hidden.
     if layer_shell::place(gtk_window.upcast_ref(), at, anchor) {
-        gtk_window.show();
+        gtk_window.show_all();
         return;
     }
     let _ = window.set_size(LogicalSize::new(at.width, at.height));
     let _ = window.set_position(LogicalPosition::new(at.x, at.y));
     if !gtk_window.is_visible() {
-        gtk_window.show();
+        gtk_window.show_all();
         // Some window managers place a new window themselves, whatever was asked before.
         let _ = window.set_position(LogicalPosition::new(at.x, at.y));
     }
