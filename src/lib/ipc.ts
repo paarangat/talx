@@ -23,6 +23,7 @@ import type {
   NoteSave,
   NoteSummary,
   Permissions,
+  Problem,
   Provider,
   ProviderId,
   SessionMode,
@@ -156,6 +157,8 @@ export interface Events {
   session: SessionState;
   /** Loudness 0 to 255, 20 times a second, while recording or testing the microphone. */
   level: number;
+  /** The microphone being tested cannot be opened, or stopped working. */
+  "test-failed": Problem;
   settings: Settings;
   changed: Changed;
   model: LocalModel;

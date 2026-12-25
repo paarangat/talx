@@ -27,9 +27,11 @@ pub async fn test_microphone(app: AppHandle, talx: App<'_>, on: bool) -> Answer<
         }
         let handle = app.clone();
         let meter = Meter::start(&talx.settings().capture, move |captured| {
-            if let Captured::Level(level) = captured {
-                let _ = handle.emit("level", level);
-            }
+            let _ = match captured {
+                Captured::Level(level) => handle.emit("level", level),
+                Captured::Lost(problem) => handle.emit("test-failed", problem),
+                _ => Ok(()),
+            };
         })?;
         let already = talx.meter.lock().replace(meter).is_some();
         if !already {
