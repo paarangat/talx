@@ -169,13 +169,22 @@ impl Mic {
         self.recorder.start(Forward { events, first: true }).map_err(|refused| refused.error)
     }
 
-    /// Everything heard so far has been delivered when this returns.
-    pub fn stop(&self) {
-        if let Err(error) = self.recorder.stop() {
-            log::warn!("the microphone did not stop cleanly: {:?}", error.kind());
-            self.state.failed.store(true, Ordering::Release);
-        }
+    /// Everything heard so far has been delivered when this returns. Tells how many milliseconds
+    /// of sound got lost because the computer had no time for them.
+    pub fn stop(&self) -> u32 {
+        let stopped = self.recorder.stop();
         *self.state.events.lock() = None;
+        match stopped {
+            Ok(stopped) => {
+                let rate = u64::from(self.recorder.info().device_format.sample_rate.max(1));
+                (stopped.dropped_frames * 1000 / rate) as u32
+            }
+            Err(error) => {
+                log::warn!("the microphone did not stop cleanly: {:?}", error.kind());
+                self.state.failed.store(true, Ordering::Release);
+                0
+            }
+        }
     }
 
     pub fn failed(&self) -> bool {

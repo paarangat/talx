@@ -21,6 +21,9 @@ use tokio::task::{spawn_blocking, JoinHandle};
 pub type SharedEar = Arc<Mutex<Option<Box<dyn Ear>>>>;
 type Delivered = (Delivery, Option<String>, Option<Problem>);
 
+/// A shorter gap costs a syllable at most, which is not worth a message.
+const NOTICEABLE_GAP_MS: u32 = 300;
+
 pub struct Desk {
     pub world: Arc<dyn World>,
     pub store: Store,
@@ -58,6 +61,9 @@ impl Desk {
         let ear = ear.lock().take();
         let samples = match recording {
             Ok(recording) => {
+                if recording.missing_ms >= NOTICEABLE_GAP_MS {
+                    take.written.lock().problem = Some(sound_missing(recording.missing_ms));
+                }
                 let mut row = take.row.lock();
                 row.dictation.duration_ms = recording.duration_ms;
                 row.dictation.levels = recording.levels;
@@ -291,6 +297,7 @@ impl Desk {
             cleaned: cleanup::Cleaned { text: answer, marks, changes, ..Default::default() },
         };
         text::fill(&mut take.row.lock(), piece, &words, take.settings.speech.place, None);
+        let problem = problem.or(take.written.lock().problem.take());
         let written = Written { delivery: Some(delivery), app_name, problem, ..Written::default() };
         Ok(self.close(take, written))
     }
@@ -691,6 +698,14 @@ pub fn nothing_selected() -> Problem {
         ProblemKind::NothingSelected,
         "No text is selected. Select some text first, then say what to change.",
     )
+}
+
+fn sound_missing(ms: u32) -> Problem {
+    let much = match ms.div_ceil(1000) {
+        1 => "About a second is missing.".to_string(),
+        seconds => format!("About {seconds} seconds are missing."),
+    };
+    problem(ProblemKind::Unknown, format!("Your computer was too busy to hear everything. {much}"))
 }
 
 fn no_words() -> Problem {

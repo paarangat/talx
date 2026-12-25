@@ -14,7 +14,7 @@ use process::{Launch, Process, Trouble};
 use protocol::{Fault, Hear};
 use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use store::Store;
 use talx_core::{LocalModel, Problem, ProblemKind};
 use tokio::runtime::Handle;
@@ -93,17 +93,33 @@ impl Local {
     }
 
     pub(crate) fn warm(&self, id: &str) {
+        self.get_ready(id, None, WARM_FOR);
+    }
+
+    /// Lets the model hear a second of nothing. That makes the graphics card do everything once
+    /// that it does only the first time, which can take all of a computer's attention.
+    pub(crate) fn rehearse(&self, id: &str) {
+        self.get_ready(id, Some(Hear::default()), Duration::ZERO);
+    }
+
+    fn get_ready(&self, id: &str, hear: Option<Hear>, stay: Duration) {
         let Ok(path) = self.shared.store.ready(id) else {
             // The recording will say so.
             return;
         };
+        let nothing = vec![0.0; if hear.is_some() { RATE as usize } else { 0 }];
         let shared = self.shared.clone();
         self.shared.runtime.spawn(async move {
-            let loaded = shared.process.lock().await.ask(&path, None, &[]).await;
-            if let Err(trouble) = loaded {
-                log::warn!("cannot load the speech model ahead of time: {trouble:?}");
+            let begun = Instant::now();
+            match shared.process.lock().await.ask(&path, hear, &nothing).await {
+                Ok(_) => {
+                    log::info!("the speech model was ready after {:.1} s", begun.elapsed().as_secs_f32())
+                }
+                Err(trouble) => {
+                    log::warn!("cannot get the speech model ready ahead of time: {trouble:?}");
+                }
             }
-            Shared::end_when_idle(&shared, WARM_FOR);
+            Shared::end_when_idle(&shared, stay);
         });
     }
 
@@ -258,6 +274,20 @@ pub(crate) mod tests {
         let words = local.transcribe("good", Arc::new(vec![0.1; 16_000]), None, &[]).await.unwrap();
         assert_eq!((words.text.as_str(), words.engine.as_str()), ("16000 samples, ", "Parakeet v3"));
         wait_for_the_end(&local).await;
+    }
+
+    #[tokio::test]
+    async fn a_rehearsal_gets_the_engine_ready_and_leaves_no_trace() {
+        let folder = tempfile::tempdir().unwrap();
+        let local = fake(folder.path(), &["good"]);
+        local.rehearse("not here");
+        assert!(!running(&local).await);
+        local.rehearse("good");
+        while !running(&local).await {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        // It is slower than the real thing, so nothing may be learned from it.
+        assert_eq!(local.expected_seconds("good", 16_000), None);
     }
 
     #[tokio::test]

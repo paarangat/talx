@@ -92,6 +92,7 @@ impl Talx {
             saving,
         });
         talx.session.recover(pending);
+        talx.engine.rehearse(&talx.settings().speech);
         let handle = app.clone();
         watch_microphones(move || drop(handle.emit("changed", Changed::Microphones)));
         let weak = Arc::downgrade(&talx);
@@ -143,6 +144,10 @@ impl Talx {
         }
         if new.speech.keep_ready_minutes != before.speech.keep_ready_minutes {
             self.engine.local().set_keep_ready(new.speech.keep_ready_minutes);
+        }
+        let model = |s: &Settings| (s.speech.place, s.speech.local_model.clone());
+        if model(&new) != model(before) {
+            self.engine.rehearse(&new.speech);
         }
         let kept = |s: &Settings| (s.privacy.history, s.privacy.audio);
         let sweep = kept(&new) != kept(before);

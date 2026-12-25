@@ -13,9 +13,17 @@ pub async fn list_models(talx: App<'_>) -> Answer<Vec<LocalModel>> {
 pub async fn download_model(talx: App<'_>, id: String) -> Answer<()> {
     let talx = talx.inner().clone();
     tokio::spawn(async move {
-        if let Err(problem) = talx.engine.local().download(&id).await {
-            log::warn!("download of {id} ended: {:?}", problem.kind);
-            talx.session.say(problem);
+        match talx.engine.local().download(&id).await {
+            Ok(()) => {
+                let speech = &talx.settings().speech;
+                if speech.local_model == id {
+                    talx.engine.rehearse(speech);
+                }
+            }
+            Err(problem) => {
+                log::warn!("download of {id} ended: {:?}", problem.kind);
+                talx.session.say(problem);
+            }
         }
     });
     Ok(())
