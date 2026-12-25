@@ -1,0 +1,35 @@
+name: Set up Talx
+description: System packages, Node, pnpm and the Rust toolchain.
+inputs:
+  targets:
+    description: Extra Rust targets
+    default: ""
+  cache:
+    description: Cache Rust build output
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y build-essential cmake patchelf xvfb \
+          libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev \
+          libasound2-dev libpulse-dev libx11-dev libxtst-dev libxrandr-dev libxdo-dev \
+          libgtk-layer-shell0 libgtk-layer-shell-dev
+    - uses: pnpm/action-setup@v6
+      with:
+        version: 12
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        cache: pnpm
+    - shell: bash
+      run: pnpm install --frozen-lockfile
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        components: clippy, rustfmt
+        targets: ${{ inputs.targets }}
+    - if: inputs.cache == 'true'
+      uses: Swatinem/rust-cache@v2
