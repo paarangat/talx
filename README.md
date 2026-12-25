@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/paarangat/talx/releases/latest">Download</a> &middot;
+  <a href="#get-started">Get started</a> &middot;
   <a href="#what-it-does">What it does</a> &middot;
   <a href="#talx-and-wispr-flow">Talx and Wispr Flow</a> &middot;
   <a href="#build-it-yourself">Build it yourself</a> &middot;
@@ -26,13 +26,39 @@
 
 ## Get started
 
-1. [Download Talx](https://github.com/paarangat/talx/releases/latest) for macOS, Windows or Linux.
+> [!NOTE]
+> Talx 1.0 is a complete rebuild and is not released yet. Until it is, you can [build it yourself](#build-it-yourself).
+
+1. Take the file for your computer from the [releases page](https://github.com/paarangat/talx/releases), once 1.0 is there.
+
+   | Your computer | File |
+   |---|---|
+   | Mac with Apple silicon, macOS 13.3 or later | `aarch64.dmg` |
+   | Mac with Intel, macOS 13.3 or later | `x64.dmg` |
+   | Windows 10 or 11 | `x64-setup.exe` |
+   | Ubuntu, Debian, Mint | `.deb` |
+   | Fedora, openSUSE | `.rpm` |
+   | Any other Linux | `.AppImage` |
+
 2. Open it. Setup asks for the microphone, downloads a voice model (about 490 MB) and lets you try your first sentence.
 3. Hold the shortcut in any app and talk. Let go, and the text is written.
 
 There is no account, no word limit and no subscription.
 
 Talx has no paid certificate, so your computer warns you the first time you open it. On a Mac, go to System Settings, Privacy & Security and choose *Open Anyway*. On Windows, choose *More info* and then *Run anyway*.
+
+If you used an older Talx, your history, words and keys are carried over the first time you start the new one.
+
+## Shortcuts
+
+| | macOS | Windows and Linux |
+|---|---|---|
+| Talk: hold it, or press it once to keep going | `⌥ Space` | `Ctrl Shift Space` |
+| Change the selected text | `⌥ ⇧ Space` | `Ctrl Alt Space` |
+| Paste the last text again | `⌘ ⌃ V` | `Ctrl Alt V` |
+| Cancel | `Esc` | `Esc` |
+
+You can change all of them. A single key such as the right Alt key works too, and on a Mac so does `fn`.
 
 ## What it does
 
@@ -47,15 +73,26 @@ Talx has no paid certificate, so your computer warns you the first time you open
   </picture>
 </p>
 
-**It works offline.** The voice model runs on your computer. Parakeet covers English and 24 other European languages. Nemotron adds Hindi and more, and Whisper covers about 100 languages.
+**It works offline.** The voice model runs on your computer. You choose from six:
 
-**It takes notes.** Talk into a note, or type. Notes are plain Markdown that you can export at any time.
+| Model | Good for | Languages | Download |
+|---|---|---|---|
+| Parakeet v3 | Almost everybody. This is the one Talx starts with | 25 European languages | 485 MB |
+| Nemotron 3.5 | Hindi, and mixing Hindi with English | 28 | 496 MB |
+| Whisper Large v3 Turbo | The most languages, on a fast computer | About 100 | 620 MB |
+| Cohere Nano | Older laptops | 14 | 335 MB |
+| Whisper Small | Many languages in a smaller download | About 100 | 270 MB |
+| Whisper Base | Very old computers | About 100 | 85 MB |
+
+**It takes notes.** Talk into a note, or type. Notes are plain Markdown. Talx can also keep them as files in a folder you pick, for example your Obsidian vault.
+
+**It keeps listening, if you want.** Choose *Keep listening* in the tray menu, and Talx writes at every pause until you stop it.
 
 **It learns your words.** Correct a name in a dictation and Talx offers to remember it. Snippets turn a short phrase into a longer text. Styles decide how much is tidied up in mail, chat and code.
 
 **It works for more people.** Everything can be done from the keyboard and with a screen reader. You choose the text size, a font made for low vision, how long a pause may be, and whether you hold the key or press it once.
 
-**Your voice has a shape.** Each dictation is drawn from your real voice levels. A page of them is a quiet record of what you said. There are no points and no leaderboards.
+**Your voice has a shape.** Each dictation is drawn from your real voice levels. A page of them is a quiet record of your year. There are no points and no leaderboards, and you can hide the numbers.
 
 ## Bring your own model, if you like
 
@@ -65,7 +102,13 @@ Everything above works without a key. A writing model adds three things:
 - It changes text by voice. Select some text, hold a second shortcut and say what you want: "make this shorter", "translate to German".
 - It tidies up and sums up notes, and finds the to-dos in them.
 
-It can run on your own computer, through Ollama, LM Studio or any server that speaks the OpenAI format. Or add your own key for an online service, for writing or for voice. The key is kept in the system keychain, and Talx talks to that service directly.
+It can run on your own computer, through Ollama, LM Studio, llama-server or any server that speaks the OpenAI format. Or add your own key for an online service:
+
+- **For voice and writing:** Groq, OpenAI, Gemini, Mistral, OpenRouter
+- **For voice:** Deepgram, ElevenLabs, AssemblyAI, Soniox
+- **For writing:** Anthropic
+
+The key is kept in the system keychain, and Talx talks to that service directly.
 
 ## Talx and Wispr Flow
 
@@ -90,6 +133,39 @@ Wispr Flow is good, and Talx owes it a lot. This is where they differ. The Wispr
 - Talx collects no usage data.
 - The network is used to download the model you pick, to check for updates (you can turn this off), and to reach a provider you set up yourself.
 
+## Linux
+
+On X11, Talx pastes by itself and you can hold a key to talk. Wayland does not let apps do either, so it needs a little help:
+
+- **Pasting:** install `wl-clipboard`, and with it `wtype` for Sway and Hyprland, or `dotool` or `ydotool` for GNOME and KDE. Without one, the text is on the clipboard, ready to paste, and Talx says so.
+- **Shortcut:** add a keyboard shortcut in the settings of your desktop that runs `talx toggle`.
+
+## From a script
+
+A running Talx takes commands. On a Mac, `talx` is `/Applications/Talx.app/Contents/MacOS/talx`. On Windows, it is `%LOCALAPPDATA%\Talx\talx.exe`.
+
+| Command | What it does |
+|---|---|
+| `talx toggle` | Start talking, or stop and write |
+| `talx start`, `talx stop` | The same, one at a time |
+| `talx cancel` | Stop and throw it away |
+| `talx note` | Start talking into a new note, or stop |
+| `talx show` | Open the window |
+| `talx quit` | Close Talx |
+
+## How far it is
+
+Every change is tested on macOS, Windows and Ubuntu. That includes a recorded sentence that has to be understood, pasting into real apps, and opening and quitting the app.
+
+Not everything has been tried by a person yet. We would love to hear how these work for you:
+
+- Speed and accuracy on a real Mac, above all on its graphics chip
+- The online services with a real key
+- Wayland desktops
+- Models other than Parakeet and Whisper Base
+
+[Tell us what you find](https://github.com/paarangat/talx/issues). Phones, meeting notes and team features are not there yet.
+
 ## Build it yourself
 
 You need [Rust](https://rustup.rs), [Node.js 24](https://nodejs.org), [pnpm](https://pnpm.io) and the [Tauri system packages](https://v2.tauri.app/start/prerequisites/). CMake and a C++ compiler are needed for the speech engine.
@@ -100,6 +176,8 @@ cd talx
 pnpm install
 pnpm tauri dev
 ```
+
+`pnpm tauri build` makes the installers for your system.
 
 To work on the interface only, run `pnpm dev` and open the address it prints. It uses made-up data and needs no Rust.
 
