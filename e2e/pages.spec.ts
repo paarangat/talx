@@ -142,6 +142,17 @@ test("a list and a menu let go of the page once something is chosen", async ({ p
   await page.getByText("Step 1 of 4").waitFor();
 });
 
+// Another app may own the keys Talx starts with, and they never arrive here then.
+test("the last step of the first start lets you choose other keys", async ({ page }) => {
+  await page.goto("/?onboarding&platform=macos");
+  for (let step = 1; step < 4; step++) await page.getByRole("button", { name: "Skip" }).click();
+  await page.getByText("Step 4 of 4").waitFor();
+  await page.getByRole("button", { name: "Change: Your shortcut" }).click();
+  await expectGood(page);
+  await page.keyboard.press("Control+Shift+KeyD");
+  await expect(page.getByText(/^Hold/)).toContainText("Control Shift D");
+});
+
 const FACES = [
   "listening",
   "listening&mode=handsFree",
