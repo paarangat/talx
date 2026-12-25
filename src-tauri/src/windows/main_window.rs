@@ -123,14 +123,19 @@ pub fn hide(app: &AppHandle) {
             let _ = window.set_fullscreen(false);
             std::thread::sleep(Duration::from_millis(800));
         }
-        let _ = app.save_window_state(crate::REMEMBERED);
-        let _ = window.hide();
-        #[cfg(target_os = "macos")]
-        {
-            // Gives the keyboard back to the app before, and takes the icon out of the Dock.
-            let _ = app.hide();
-            let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
-        }
+        // The plugin that saves the place holds a lock while it asks the main thread about the
+        // window. When Talx quits or the window moves, the main thread takes the same lock, so
+        // saving from here could stop both for good.
+        crate::on_main(&app, move |app| {
+            let _ = app.save_window_state(crate::REMEMBERED);
+            let _ = window.hide();
+            #[cfg(target_os = "macos")]
+            {
+                // Gives the keyboard back to the app before, and takes the icon out of the Dock.
+                let _ = app.hide();
+                let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            }
+        });
     });
 }
 
