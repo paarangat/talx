@@ -32,6 +32,8 @@
 
 There is no account, no word limit and no subscription.
 
+Talx has no paid certificate, so your computer warns you the first time you open it. On a Mac, go to System Settings, Privacy & Security and choose *Open Anyway*. On Windows, choose *More info* and then *Run anyway*.
+
 ## What it does
 
 **It keeps what you say.** Sound is saved to disk while you talk. If the app crashes, the network drops or the text has nowhere to go, the recording is on Home, ready to try again.

@@ -72,12 +72,12 @@ jobs:
         shell: bash
         run: target/debug/examples/real_app
 
-  # The tests above never open a window. This does, on the systems most people use.
+  # The tests above never open a window. This does.
   launch:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        os: [macos-latest, windows-latest, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -116,6 +116,23 @@ jobs:
           $bmp.Save("$PWD/smoke/main.png", [System.Drawing.Imaging.ImageFormat]::Png)
           if ($p.HasExited) { Get-Content smoke/err.log; throw "Talx exited with $($p.ExitCode)" }
           Stop-Process -Id $p.Id
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y imagemagick
+          pnpm tauri build --debug --no-bundle
+      - name: Open the app and take a picture
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p smoke
+          cat > "$RUNNER_TEMP/open.sh" <<'EOF'
+          target/debug/talx > smoke/app.log 2>&1 &
+          sleep 20
+          import -window root smoke/main.png
+          kill -0 $!
+          EOF
+          xvfb-run -a -s "-screen 0 1280x900x24" dbus-run-session bash -e "$RUNNER_TEMP/open.sh"
+          # Letters have soft edges in many shades. A window that stays empty has a colour or two.
+          test "$(identify -format %k smoke/main.png)" -gt 100
       - if: always()
         uses: actions/upload-artifact@v7
         with:

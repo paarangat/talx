@@ -31,6 +31,7 @@ pub fn create(app: &AppHandle, theme: Theme) -> tauri::Result<()> {
         .title("Talx")
         .inner_size(1120.0, 760.0)
         .min_inner_size(720.0, 520.0)
+        .prevent_overflow()
         .center()
         .visible(false)
         .theme(system_theme(theme))
