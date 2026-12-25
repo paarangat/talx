@@ -1,0 +1,86 @@
+name: Release
+
+# Push a tag such as v1.0.0. This builds everything into one draft release; try the builds, then
+# publish it by hand. RELEASING.md lists the secrets.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  create:
+    runs-on: ubuntu-24.04
+    outputs:
+      id: ${{ steps.release.outputs.result }}
+    steps:
+      - id: release
+        uses: actions/github-script@v9
+        with:
+          result-encoding: string
+          script: |
+            const tag = context.ref.replace("refs/tags/", "");
+            const { data } = await github.rest.repos.createRelease({
+              ...context.repo, tag_name: tag, name: tag, draft: true, generate_release_notes: true,
+            });
+            return data.id;
+
+  build:
+    needs: create
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, args: "--target aarch64-apple-darwin", rust: aarch64-apple-darwin }
+          - { os: macos-latest, args: "--target x86_64-apple-darwin", rust: x86_64-apple-darwin }
+          - { os: windows-latest, args: "" }
+          - { os: ubuntu-22.04, args: "--bundles deb" }
+          - { os: ubuntu-24.04, args: "--bundles appimage,rpm" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          targets: ${{ matrix.rust }}
+          cache: "false"
+      # One certificate for every release: macOS ties permissions to it, so an ad-hoc signature
+      # would make people grant them again after each update.
+      - name: Import the signing certificate
+        if: runner.os == 'macOS'
+        env:
+          P12: ${{ secrets.MACOS_SELF_SIGNED_P12 }}
+          P12_PASSWORD: ${{ secrets.MACOS_SELF_SIGNED_PASSWORD }}
+        run: |
+          if [ -z "$P12" ]; then echo "APPLE_SIGNING_IDENTITY=-" >> "$GITHUB_ENV"; exit 0; fi
+          kc="$RUNNER_TEMP/sign.keychain-db"; pw="$(openssl rand -hex 16)"
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/id.p12"
+          security create-keychain -p "$pw" "$kc"
+          security set-keychain-settings -lut 21600 "$kc"
+          security unlock-keychain -p "$pw" "$kc"
+          security import "$RUNNER_TEMP/id.p12" -k "$kc" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security find-certificate -p "$kc" > "$RUNNER_TEMP/cert.pem"
+          sudo security add-trusted-cert -d -r trustRoot -p codeSign -k "$kc" "$RUNNER_TEMP/cert.pem"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pw" "$kc" > /dev/null
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/id.p12"
+          echo "APPLE_SIGNING_IDENTITY=Talx Self-Signed" >> "$GITHUB_ENV"
+      - name: Turn on updates when there is a key to sign them with
+        id: updates
+        shell: bash
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          PUBKEY: ${{ vars.TALX_UPDATER_PUBKEY }}
+        run: |
+          if [ -n "$KEY" ] && [ -n "$PUBKEY" ]; then
+            echo "config=--config {\"bundle\":{\"createUpdaterArtifacts\":true},\"plugins\":{\"updater\":{\"pubkey\":\"$PUBKEY\"}}}" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          LINUXDEPLOY_EXCLUDED_LIBRARIES: "libvulkan.so*;libwayland-client.so*"
+        with:
+          releaseId: ${{ needs.create.outputs.id }}
+          args: ${{ matrix.args }} ${{ steps.updates.outputs.config }}

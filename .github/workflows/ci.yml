@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  interface:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm build
+      - run: pnpm test
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      # tauri::generate_context! reads the built interface.
+      - run: pnpm build
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      - name: The generated types are up to date
+        if: runner.os == 'Linux'
+        run: git diff --exit-code src/lib/bindings.ts
+      - name: Pasting works on X11
+        if: runner.os == 'Linux'
+        run: xvfb-run -a cargo test -p talx-platform -- --ignored --test-threads=1
+
+  # The tests above never open a window. This does, on the systems most people use.
+  launch:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - if: runner.os == 'macOS'
+        env:
+          APPLE_SIGNING_IDENTITY: "-"
+        run: pnpm tauri build --debug --bundles app --config '{"bundle":{"createUpdaterArtifacts":false}}'
+      - name: Open the app and take a picture
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p smoke
+          app="$(ls -d target/debug/bundle/macos/*.app | head -1)"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -d --entitlements - "$app" | grep -q audio-input
+          bin="$app/Contents/MacOS/$(defaults read "$PWD/$app/Contents/Info" CFBundleExecutable)"
+          "$bin" > smoke/app.log 2>&1 &
+          pid=$!
+          sleep 20
+          screencapture -x smoke/main.png
+          kill -0 "$pid"
+          ! grep -i "panicked" smoke/app.log
+      - if: runner.os == 'Windows'
+        run: pnpm tauri build --debug --no-bundle
+      - name: Open the app and take a picture
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force smoke | Out-Null
+          $p = Start-Process target/debug/talx.exe -PassThru -RedirectStandardOutput smoke/out.log -RedirectStandardError smoke/err.log
+          Start-Sleep 20
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap($b.Width, $b.Height)
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$PWD/smoke/main.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          if ($p.HasExited) { Get-Content smoke/err.log; throw "Talx exited with $($p.ExitCode)" }
+          Stop-Process -Id $p.Id
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: launch-${{ matrix.os }}
+          path: smoke/
