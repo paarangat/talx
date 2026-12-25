@@ -85,7 +85,7 @@ impl ClipboardWindow {
         READ.take()
     }
 
-    /// Something else was copied in the meantime.
+    /// Something else is on the clipboard by now.
     pub fn was_replaced(&self) -> bool {
         REPLACED.get()
     }
@@ -106,7 +106,8 @@ unsafe extern "system" fn on_message(window: HWND, message: u32, wparam: WPARAM,
             TEXT.with_borrow(|text| clipboard::put(clipboard::UNICODE_TEXT, text));
             READ.set(Some(Read { at: Instant::now(), by: reader.and_then(apps::window_process) }));
         }
-        WM_RENDERALLFORMATS => {
+        // Comes when the window closes, also when the clipboard has its old content back by then.
+        WM_RENDERALLFORMATS if !REPLACED.get() => {
             TEXT.with_borrow(|text| clipboard::hand_over_for_good(window, text));
         }
         WM_DESTROYCLIPBOARD => REPLACED.set(true),

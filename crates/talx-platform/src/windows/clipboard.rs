@@ -92,7 +92,10 @@ pub fn offer(window: HWND) -> Option<Snapshot> {
         IsClipboardFormatAvailable(UNICODE_TEXT).is_ok()
     };
     if !announced {
-        put_back(&old);
+        // Emptied once more so that `window` hears its text is no longer wanted.
+        if empty() {
+            put_back(&old);
+        }
         return None;
     }
     mark_private();
