@@ -216,9 +216,13 @@ impl Sound {
 
     /// The end of the recording: judges the last samples too.
     pub fn finish(&mut self) -> Vec<Segment> {
-        let filling = filling(self.offset + self.samples.len());
-        let mut segments = self.push(&filling);
+        let total = self.offset + self.samples.len();
+        let mut segments = self.push(&filling(total));
         segments.extend(self.close());
+        if let Some(last) = segments.last_mut() {
+            last.cut.end = last.cut.end.min(total);
+            Arc::make_mut(&mut last.samples).truncate(last.cut.end - last.cut.start);
+        }
         segments
     }
 
@@ -317,8 +321,8 @@ mod tests {
         assert!(planned.len() > 2);
         assert_eq!(live.len(), planned.len());
         for (segment, cut) in live.iter().zip(&planned) {
-            assert_eq!(segment.cut.start, cut.start);
-            assert_eq!(segment.samples[..cut.end - cut.start], samples[cut.start..cut.end]);
+            assert_eq!(segment.cut, *cut);
+            assert_eq!(segment.samples[..], samples[cut.start..cut.end]);
         }
     }
 }
