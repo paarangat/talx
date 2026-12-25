@@ -1,9 +1,10 @@
 # macOS: what only a real Mac can confirm
 
 The macOS code is checked by the compiler and by tests of its decisions
-(`crates/talx-platform/src/macos/rules.rs`, `trigger.rs`, `paste.rs`). Nothing below has been run
-yet. Use the newest macOS on Apple silicon, then repeat the parts marked **13** on macOS 13 and the
-parts marked **intel** on an Intel Mac.
+(`crates/talx-platform/src/macos/rules.rs`, `trigger.rs`, `paste.rs`). On one of GitHub's Macs
+(macOS 26, Apple silicon, permissions already given) Talx heard a recorded sentence and wrote it
+into TextEdit. Nobody has gone through the list below yet. Use the newest macOS on Apple silicon,
+then repeat the parts marked **13** on macOS 13 and the parts marked **intel** on an Intel Mac.
 
 Test the bundle (`pnpm tauri build --debug --bundles app`) from `/Applications`, not `tauri dev`:
 macOS gives permissions to the app that asks, and during development that is the terminal.
