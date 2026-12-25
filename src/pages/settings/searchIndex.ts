@@ -18,6 +18,7 @@ const entry = (title: string, to: string, words: string): SettingsEntry => ({
 export const settingsIndex: SettingsEntry[] = [
   entry("Open Talx when I log in", "general#login", "launch start startup autostart boot"),
   entry("Look for new versions", "general#updates", "update automatic"),
+  entry("Quit Talx", "general#quit", "close exit end stop"),
   entry("Show the pill", "general#pill", "overlay bar widget hide floating position"),
   entry("How Talx writes your words", "general#method", "paste type copy insert clipboard"),
   entry("End with a space", "general#space", "trailing"),

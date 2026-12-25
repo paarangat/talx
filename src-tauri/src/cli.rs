@@ -20,12 +20,13 @@ Usage: talx [command]
   cancel     Stop and throw it away
   note       Start talking into a new note, or stop
   show       Open the Talx window
+  quit       Close Talx
 
   --hidden   Start without opening the window
   --help     Show this text
   --version  Show the version
 
-Commands go to the Talx that is already running. If there is none, it is started.
+Commands go to the Talx that is already running. If there is none, all but quit start it.
 ";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -37,6 +38,7 @@ pub enum Command {
     Stop,
     Cancel,
     Note,
+    Quit,
     Help,
     Version,
 }
@@ -55,6 +57,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
         "stop" => Ok(Command::Stop),
         "cancel" => Ok(Command::Cancel),
         "note" => Ok(Command::Note),
+        "quit" => Ok(Command::Quit),
         "help" | "-h" => Ok(Command::Help),
         "version" | "-V" => Ok(Command::Version),
         _ => Err(word.clone()),
@@ -65,8 +68,10 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
 pub fn perform(app: &AppHandle, command: Command) {
     let app = app.clone();
     std::thread::spawn(move || {
-        if command == Command::Show {
-            return windows::show_main(&app, "");
+        match command {
+            Command::Show => return windows::show_main(&app, ""),
+            Command::Quit => return crate::quit(&app),
+            _ => {}
         }
         let Some(talx) = app.try_state::<Arc<Talx>>() else {
             return;
@@ -79,7 +84,7 @@ pub fn perform(app: &AppHandle, command: Command) {
             Command::Cancel => session.cancel(),
             // Whatever stood in the way is part of the session state, so the pill already says it.
             Command::Start => drop(session.start(SessionMode::HandsFree, None)),
-            Command::Show | Command::Hidden | Command::Help | Command::Version => {}
+            Command::Show | Command::Quit | Command::Hidden | Command::Help | Command::Version => {}
         }
     });
 }
@@ -98,6 +103,7 @@ mod tests {
         assert_eq!(read(&["-psn_0_12345"]), Ok(Command::Show));
         assert_eq!(read(&["toggle"]), Ok(Command::Toggle));
         assert_eq!(read(&["--toggle"]), Ok(Command::Toggle));
+        assert_eq!(read(&["quit"]), Ok(Command::Quit));
         assert_eq!(read(&["--hidden"]), Ok(Command::Hidden));
         assert_eq!(read(&["-h"]), Ok(Command::Help));
         assert_eq!(read(&["tuggle"]), Err("tuggle".into()));

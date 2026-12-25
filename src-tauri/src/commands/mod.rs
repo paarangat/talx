@@ -43,7 +43,7 @@ commands! {
         delete_snippet list_styles save_style delete_style preview_style;
     models: list_models download_model cancel_download delete_model list_providers save_key delete_key check_provider;
     system: list_microphones test_microphone get_permissions request_permission open_system_pane app_info
-        open_data_folder export_data import_data erase_everything check_for_update install_update show_main pill_size;
+        open_data_folder export_data import_data erase_everything check_for_update install_update show_main quit pill_size;
 }
 
 /// Runs something slow where it holds up nobody else.

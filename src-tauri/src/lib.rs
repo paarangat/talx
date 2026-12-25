@@ -110,6 +110,11 @@ pub fn run() {
 }
 
 fn setup(app: &AppHandle, command: Command) -> Result<(), Box<dyn std::error::Error>> {
+    if command == Command::Quit {
+        // There was no Talx to quit, so there should be none now.
+        app.exit(0);
+        return Ok(());
+    }
     if let Ok(dir) = app.path().app_log_dir() {
         logfile::start(&dir);
     }

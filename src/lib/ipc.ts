@@ -146,6 +146,8 @@ export interface Commands {
   install_update: [Record<string, never>, null];
   /** `to` as in Navigate: "home", "home/<dictation id>", "notes/<id>", "settings/voice", "search". */
   show_main: [{ to: string }, null];
+  /** Ends Talx, after what is being said or written is safe. */
+  quit: [Record<string, never>, null];
 
   // Pill window only
   /** The window is always exactly as large as what it shows, so nothing around it is blocked. */
