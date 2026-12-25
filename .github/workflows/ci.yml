@@ -57,7 +57,7 @@ jobs:
         if: ${{ !cancelled() }}
         shell: bash
         run: |
-          curl -sSfL -o "$RUNNER_TEMP/speech.wav" https://raw.githubusercontent.com/ggml-org/whisper.cpp/v1.7.4/samples/jfk.wav
+          curl -sSfL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/speech.wav" https://raw.githubusercontent.com/ggml-org/whisper.cpp/v1.7.4/samples/jfk.wav
           target/debug/examples/hear "$RUNNER_TEMP/talx" parakeet-tdt-0.6b-v3 "$RUNNER_TEMP/speech.wav" 2> "$RUNNER_TEMP/hear.log" | tee "$RUNNER_TEMP/heard.txt" || { tail -5 "$RUNNER_TEMP/hear.log"; exit 1; }
           test "$(grep -ciE '^(whole|live).*ask not what your country can do for you' "$RUNNER_TEMP/heard.txt")" -eq 2
       - name: The generated types are up to date
