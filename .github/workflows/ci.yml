@@ -66,6 +66,11 @@ jobs:
       - name: Pasting works on X11
         if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: xvfb-run -a cargo test -p talx-platform -- --ignored --test-threads=1
+      # The tests above have built it.
+      - name: Pasting works in TextEdit and Notepad
+        if: ${{ !cancelled() && runner.os != 'Linux' }}
+        shell: bash
+        run: target/debug/examples/real_app
 
   # The tests above never open a window. This does, on the systems most people use.
   launch:
