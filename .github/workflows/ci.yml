@@ -48,13 +48,15 @@ jobs:
       # tauri::generate_context! reads the built interface.
       - run: pnpm build
       - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: cargo test --workspace
+      - run: cargo clippy --workspace --all-targets --keep-going -- -D warnings
+      # One run shows everything that is wrong, not only the first thing.
+      - run: cargo test --workspace --no-fail-fast
+        if: ${{ !cancelled() }}
       - name: The generated types are up to date
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: git diff --exit-code src/lib/bindings.ts
       - name: Pasting works on X11
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: xvfb-run -a cargo test -p talx-platform -- --ignored --test-threads=1
 
   # The tests above never open a window. This does, on the systems most people use.

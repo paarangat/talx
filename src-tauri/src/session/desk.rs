@@ -299,7 +299,7 @@ impl Desk {
             Target::Nowhere => Ok((Delivery::Nowhere, None, None)),
             Target::Note => {
                 if !text.is_empty() {
-                    self.into_note(take, text)?;
+                    self.put_into_note(take, text)?;
                 }
                 Ok((Delivery::Note, None, None))
             }
@@ -354,7 +354,7 @@ impl Desk {
         spawn_blocking(move || world.undo_insert()).await.unwrap_or(false)
     }
 
-    fn into_note(&self, take: &Take, text: &str) -> Result<(), Problem> {
+    fn put_into_note(&self, take: &Take, text: &str) -> Result<(), Problem> {
         let id = take.note_id().unwrap_or_default();
         let note = notes::append(&self.store, &id, text).map_err(store_problem)?;
         if note.id != id {

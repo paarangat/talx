@@ -148,8 +148,15 @@
   min-height: 2.5rem;
   padding-inline: 6px;
 }
-/* Very large text: two rows of two, where a sliding mark would have to jump. */
+/* Very large text. */
 @container (max-width: 17rem) {
+  .segmented {
+    max-width: 100%;
+  }
+  .segment {
+    padding-inline: 4px;
+  }
+  /* Two rows of two, where a sliding mark would have to jump. */
   .big::before {
     display: none;
   }

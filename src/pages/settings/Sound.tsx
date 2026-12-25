@@ -102,7 +102,7 @@ function MicrophonePicker() {
       }
       value={chosen ? microphone : null}
       options={[
-        { value: null, label: "Follow the system" },
+        { value: null, label: "Same as the system" },
         ...microphones.map(({ id, name, bluetooth }) => ({
           value: id,
           label: name,

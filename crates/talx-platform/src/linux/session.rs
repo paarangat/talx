@@ -127,9 +127,12 @@ mod tests {
         Session::from_env(|name| env.iter().find(|(n, _)| *n == name).map(|(_, v)| v.to_string()))
     }
 
+    /// The environment, then the name, the desktop and whether it has the wlr clipboard.
+    type Case = (&'static [(&'static str, &'static str)], &'static str, Desktop, bool);
+
     #[test]
     fn real_sessions_are_recognised() {
-        let cases: &[(&[(&str, &str)], &str, Desktop, bool)] = &[
+        let cases: &[Case] = &[
             (
                 &[
                     ("XDG_CURRENT_DESKTOP", "ubuntu:GNOME"),
