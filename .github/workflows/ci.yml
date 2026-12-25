@@ -72,7 +72,7 @@ jobs:
         shell: bash
         run: target/debug/examples/real_app
 
-  # The tests above never open a window. This does.
+  # The tests above never open a window. This does, and closes Talx again.
   launch:
     strategy:
       fail-fast: false
@@ -86,7 +86,7 @@ jobs:
         env:
           APPLE_SIGNING_IDENTITY: "-"
         run: pnpm tauri build --debug --bundles app --config '{"bundle":{"createUpdaterArtifacts":false}}'
-      - name: Open the app and take a picture
+      - name: Open the app, take a picture and quit
         if: runner.os == 'macOS'
         run: |
           mkdir -p smoke
@@ -99,10 +99,13 @@ jobs:
           sleep 20
           screencapture -x smoke/main.png
           kill -0 "$pid"
-          ! grep -i "panicked" smoke/app.log
+          "$bin" quit
+          for _ in $(seq 20); do kill -0 "$pid" 2> /dev/null || break; sleep 1; done
+          ! kill -0 "$pid" 2> /dev/null || { echo "talx quit did not end Talx"; exit 1; }
+          if grep -i "panicked" smoke/app.log; then exit 1; fi
       - if: runner.os == 'Windows'
         run: pnpm tauri build --debug --no-bundle
-      - name: Open the app and take a picture
+      - name: Open the app, take a picture and quit
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -115,12 +118,13 @@ jobs:
           [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
           $bmp.Save("$PWD/smoke/main.png", [System.Drawing.Imaging.ImageFormat]::Png)
           if ($p.HasExited) { Get-Content smoke/err.log; throw "Talx exited with $($p.ExitCode)" }
-          Stop-Process -Id $p.Id
+          target/debug/talx.exe quit | Out-Null
+          if (-not $p.WaitForExit(20000)) { throw "talx quit did not end Talx" }
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get install -y imagemagick
           pnpm tauri build --debug --no-bundle
-      - name: Open the app and take a picture
+      - name: Open the app, take a picture and quit
         if: runner.os == 'Linux'
         run: |
           mkdir -p smoke
@@ -132,6 +136,10 @@ jobs:
           sleep 2
           import -window root -crop 1280x60+0+835 smoke/pill.png
           kill -0 $!
+          target/debug/talx quit
+          for _ in $(seq 20); do kill -0 $! 2> /dev/null || exit 0; sleep 1; done
+          echo "talx quit did not end Talx"
+          exit 1
           EOF
           xvfb-run -a -s "-screen 0 1280x900x24" dbus-run-session bash -e "$RUNNER_TEMP/open.sh"
           # Letters have soft edges in many shades. A window that stays empty has a colour or two.
