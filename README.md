@@ -36,7 +36,7 @@ There is no account, no word limit and no subscription.
 
 **It keeps what you say.** Sound is saved to disk while you talk. If the app crashes, the network drops or the text has nowhere to go, the recording is on Home, ready to try again.
 
-**It shows what it changed.** Talx takes out "um", repeated words and false starts, and adds punctuation. Every change is marked in the text with a reason. Click one to put the original back, or turn cleanup off and get exactly what you said.
+**It shows what it changed.** Talx takes out "um" and repeated words, and adds punctuation. Every change is marked in the text with a reason. Put any of them back with one click, or turn cleanup off and get exactly what you said.
 
 <p align="center">
   <picture>
@@ -49,9 +49,7 @@ There is no account, no word limit and no subscription.
 
 **It takes notes.** Talk into a note, or type. Notes are plain Markdown that you can export at any time.
 
-**It learns your words.** Correct a name once and Talx offers to remember it. Snippets turn a short phrase into a longer text. Styles set a different tone for mail, chat and code.
-
-**It changes text by voice.** Select some text, hold the command shortcut and say what you want: "make this shorter", "translate to German".
+**It learns your words.** Correct a name in a dictation and Talx offers to remember it. Snippets turn a short phrase into a longer text. Styles decide how much is tidied up in mail, chat and code.
 
 **It works for more people.** Everything can be done from the keyboard and with a screen reader. You choose the text size, a font made for low vision, how long a pause may be, and whether you hold the key or press it once.
 
@@ -59,7 +57,13 @@ There is no account, no word limit and no subscription.
 
 ## Bring your own model, if you like
 
-Talx needs no key. If you want a cloud voice model or a writing model that polishes the text, add your own key for the provider you choose. Your key is kept in the system keychain, and Talx talks to that provider directly. A writing model can also run on your own computer through Ollama or any server that speaks the OpenAI format.
+Everything above works without a key. A writing model adds three things:
+
+- It follows you when you change your mind: "at four, no, at five" becomes "at five".
+- It changes text by voice. Select some text, hold a second shortcut and say what you want: "make this shorter", "translate to German".
+- It tidies up and sums up notes, and finds the to-dos in them.
+
+It can run on your own computer, through Ollama, LM Studio or any server that speaks the OpenAI format. Or add your own key for an online service, for writing or for voice. The key is kept in the system keychain, and Talx talks to that service directly.
 
 ## Talx and Wispr Flow
 
