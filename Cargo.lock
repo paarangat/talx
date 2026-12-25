@@ -5357,6 +5357,7 @@ dependencies = [
  "tokio",
  "tokio-tungstenite",
  "transcribe-cpp",
+ "windows",
 ]
 
 [[package]]

@@ -123,9 +123,8 @@ impl Ears for Engine {
         let backend = if careful { Backend::Cpu } else { Backend::Auto };
         let model =
             Model::load_with(path, &ModelOptions { backend, ..Default::default() }).map_err(fault_of_load)?;
-        let threads = num_cpus::get_physical().clamp(1, MOST_THREADS) as i32;
         let session = model
-            .session_with(&SessionOptions { n_threads: threads, ..Default::default() })
+            .session_with(&SessionOptions { n_threads: threads(), ..Default::default() })
             .map_err(fault_of_load)?;
         self.loaded = Some(Loaded {
             path: path.to_path_buf(),
@@ -158,6 +157,13 @@ impl Ears for Engine {
             },
         }
     }
+}
+
+/// One core stays free for the microphone, the screen and whatever else is running. The threads
+/// wait for each other, so without it a single busy app would hold up all of them.
+fn threads() -> i32 {
+    let free = num_cpus::get().saturating_sub(1);
+    num_cpus::get_physical().min(free).clamp(1, MOST_THREADS) as i32
 }
 
 fn fault_of_load(error: transcribe_cpp::Error) -> Fault {

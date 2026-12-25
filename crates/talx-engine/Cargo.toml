@@ -47,8 +47,9 @@ transcribe-cpp = { version = "=0.6.0", default-features = false, features = ["me
 objc2-core-audio = "0.3.2"
 objc2-core-foundation = "0.3.2"
 
-# The same cpal handy-recorder uses, to ask Windows how a microphone is connected.
 [target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_System_Threading"] }
+# The same cpal handy-recorder uses, to ask Windows how a microphone is connected.
 cpal = { package = "handy-cpal", version = "=0.18.2" }
 
 [dev-dependencies]

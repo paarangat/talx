@@ -1,6 +1,7 @@
 //! Opening a microphone, and keeping it open for a moment in case it is needed again.
 
 use super::devices::{choose, microphones};
+use super::priority;
 use super::session::Event;
 use crate::{problem, Result};
 use handy_recorder::{AudioChunk, Error, ErrorKind, Permission, Recorder, RecorderConfig, Sink};
@@ -59,12 +60,19 @@ pub(super) fn explain(kind: ErrorKind, name: &str) -> Problem {
 }
 
 /// Passes sound on to the recording's thread. An unbounded channel never makes it wait.
-pub(super) struct Forward(Sender<Event>);
+pub(super) struct Forward {
+    events: Sender<Event>,
+    first: bool,
+}
 
 impl Sink for Forward {
     fn process_chunk(&mut self, chunk: AudioChunk<'_>) {
+        // The recorder's own thread can only be reached from here.
+        if std::mem::take(&mut self.first) {
+            priority::go_first();
+        }
         // Only fails when the recording is already over.
-        let _ = self.0.send(Event::Chunk(chunk.samples[..chunk.valid_frames].to_vec()));
+        let _ = self.events.send(Event::Chunk(chunk.samples[..chunk.valid_frames].to_vec()));
     }
 }
 
@@ -158,7 +166,7 @@ struct State {
 impl Mic {
     pub fn start(&self, events: Sender<Event>) -> std::result::Result<(), Error> {
         *self.state.events.lock() = Some(events.clone());
-        self.recorder.start(Forward(events)).map_err(|refused| refused.error)
+        self.recorder.start(Forward { events, first: true }).map_err(|refused| refused.error)
     }
 
     /// Everything heard so far has been delivered when this returns.
