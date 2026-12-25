@@ -7,9 +7,10 @@ use super::{machine, rules};
 use objc2_application_services::{
     kAXTrustedCheckOptionPrompt, AXIsProcessTrusted, AXIsProcessTrustedWithOptions,
 };
-use objc2_core_foundation::{CFBoolean, CFDictionary, CFString, CFType};
+use objc2_core_foundation::{CFBoolean, CFBundle, CFDictionary, CFString, CFType};
 use objc2_core_graphics::{CGEventTapLocation, CGRequestPostEventAccess};
 use std::ffi::{c_char, c_void, CStr};
+use std::process::{Command, Stdio};
 use std::sync::OnceLock;
 use talx_core::types::TypeAccess;
 
@@ -52,11 +53,31 @@ pub fn tap_for(bundle: Option<&str>) -> Option<CGEventTapLocation> {
 /// Asks macOS to offer Talx the permission. Before 27.3 that shows a dialog; since then it only
 /// lists Talx under the "+" of the settings pane.
 pub fn ask() {
+    forget_older_talx();
     // SAFETY: a constant string of the framework, there on every supported system.
     let prompt = unsafe { kAXTrustedCheckOptionPrompt };
     is_trusted_with(prompt, CFBoolean::new(true));
     if machine::new_paste_permission() {
         CGRequestPostEventAccess();
+    }
+}
+
+/// Without a developer certificate, macOS takes every new version of Talx for another app. The
+/// switch of the version before stays in the list and still shows "on", but does nothing, and as
+/// long as it is there macOS does not ask again. Only touches the entry of this very app.
+fn forget_older_talx() {
+    // A program that is not in an app bundle, like a test, has no entry of its own.
+    let Some(id) = CFBundle::main_bundle().and_then(|bundle| bundle.identifier()) else {
+        return;
+    };
+    let done = Command::new("/usr/bin/tccutil")
+        .args(["reset", "Accessibility", &id.to_string()])
+        .stdout(Stdio::null())
+        .status();
+    match done {
+        Ok(status) if status.success() => {}
+        Ok(status) => log::warn!("the old permission to type was not cleared: {status}"),
+        Err(error) => log::warn!("the old permission to type was not cleared: {error}"),
     }
 }
 

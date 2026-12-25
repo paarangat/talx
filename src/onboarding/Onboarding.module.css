@@ -144,7 +144,9 @@
   min-width: 0;
 }
 .note {
+  max-width: 36rem;
   margin-top: var(--s3);
+  text-wrap: pretty;
   color: var(--ink2);
   font-size: var(--t-small);
 }

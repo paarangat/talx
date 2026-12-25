@@ -44,8 +44,12 @@ pub fn event(window: &Window, event: &WindowEvent) {
             main_window::paint(window.app_handle(), *theme)
         }
         // People come back here from the system settings, where they may just have allowed Talx to
-        // notice keys.
-        (main_window::LABEL, WindowEvent::Focused(true)) => crate::hotkeys::refresh(window.app_handle()),
+        // type or to notice keys.
+        (main_window::LABEL, WindowEvent::Focused(true)) => {
+            let app = window.app_handle().clone();
+            crate::hotkeys::refresh(&app);
+            std::thread::spawn(move || crate::commands::look_at_permissions(&app));
+        }
         (PILL, WindowEvent::ScaleFactorChanged { .. }) => pill::settle(window.app_handle()),
         _ => {}
     }
