@@ -287,6 +287,7 @@ mod tests {
     use super::*;
     use handy_recorder::testing::{FakeError, FakeMic};
     use parking_lot::Mutex;
+    use std::sync::mpsc::RecvTimeoutError;
 
     /// Runs a recording on a 48 kHz stereo microphone and notes what it reports.
     struct Fixture {
@@ -404,8 +405,19 @@ mod tests {
 
     #[test]
     fn the_microphone_stays_open_for_the_next_recording_and_then_closes() {
-        let fixture = Fixture::new(Duration::from_millis(400));
-        fixture.start(None).stop();
+        let fixture = Fixture::new(Duration::from_millis(1500));
+        let recording = fixture.start(None);
+        // A real microphone keeps sending, and one that does not is taken for broken.
+        let (stopped, sending) = channel::<()>();
+        let mic = fixture.mic.clone();
+        let sender = std::thread::spawn(move || {
+            while sending.recv_timeout(Duration::from_millis(5)) == Err(RecvTimeoutError::Timeout) {
+                mic.push(&[0.3; 960]);
+            }
+        });
+        recording.stop();
+        drop(stopped);
+        sender.join().unwrap();
         assert!(fixture.mic.is_streaming(), "still warm");
         // Would fail if the next recording opened the microphone again.
         fixture.mic.fail_next_open(FakeError::PermissionDenied);
