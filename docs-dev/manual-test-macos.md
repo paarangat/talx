@@ -3,8 +3,10 @@
 The macOS code is checked by the compiler and by tests of its decisions
 (`crates/talx-platform/src/macos/rules.rs`, `trigger.rs`, `paste.rs`). On one of GitHub's Macs
 (macOS 26, Apple silicon, permissions already given) Talx heard a recorded sentence and wrote it
-into TextEdit. Nobody has gone through the list below yet. Use the newest macOS on Apple silicon,
-then repeat the parts marked **13** on macOS 13 and the parts marked **intel** on an Intel Mac.
+into TextEdit. Those Macs are virtual and work out the words on the processor, so speech recognition
+on the graphics chip is untested. Nobody has gone through the list below yet. Use the newest macOS
+on Apple silicon, then repeat the parts marked **13** on macOS 13 and the parts marked **intel** on
+an Intel Mac.
 
 Test the bundle (`pnpm tauri build --debug --bundles app`) from `/Applications`, not `tauri dev`:
 macOS gives permissions to the app that asks, and during development that is the terminal.
@@ -18,6 +20,8 @@ macOS gives permissions to the app that asks, and during development that is the
       Talx says why. Nothing hangs, and the keyboard still works.
 - [ ] Install a new build over the old one. If macOS shows the switch as on but refuses, the message
       in Talx says to turn it off and on again.
+- [ ] Dictate as soon as Talx is set up, while macOS still prepares the graphics chip. The sentence
+      is complete. `talx.log` says how long the preparation took; after a restart it is much shorter.
 - [ ] Started from the disk image or the Downloads folder, start at login is not registered.
 
 ## Pasting (**13**)
