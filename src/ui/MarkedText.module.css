@@ -2,7 +2,7 @@
   color: var(--ink2);
   text-decoration: line-through;
   text-decoration-thickness: 1.5px;
-  animation: fade var(--mid);
+  animation: global(fade) var(--mid);
 }
 .added {
   font-weight: 500;

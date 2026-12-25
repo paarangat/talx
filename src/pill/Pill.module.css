@@ -52,7 +52,7 @@
   width: max-content;
 }
 .content > * {
-  animation: fade var(--fast);
+  animation: global(fade) var(--fast);
 }
 
 .idle {
@@ -81,7 +81,7 @@
   gap: 0.375rem;
   height: 2rem;
   padding: 0 0.875rem;
-  animation: fade var(--mid);
+  animation: global(fade) var(--mid);
 }
 
 .listening {
