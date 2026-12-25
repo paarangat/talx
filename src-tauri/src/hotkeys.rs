@@ -250,7 +250,9 @@ impl Registered {
                     Trigger::Up { id } => action(id).map(Key::Released),
                     Trigger::Dropped { id } => action(id).map(Key::Dropped),
                 };
-                key.map_or((), send);
+                if let Some(key) = key {
+                    send(key);
+                }
             });
             self.singles.clear();
         }
