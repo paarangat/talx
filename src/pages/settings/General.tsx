@@ -1,6 +1,7 @@
 import type { PasteMethod, PillAnchor, PillVisibility } from "../../lib/bindings";
+import { call } from "../../lib/ipc";
 import { platform } from "../../lib/platform";
-import { type Option, Section, Slider } from "../../ui";
+import { Button, type Option, Section, Slider, toastProblem } from "../../ui";
 import { PermissionSetting } from "./parts/PermissionSetting";
 import { SelectSetting, Setting, SwitchSetting } from "./parts/Setting";
 import { useDraft } from "./parts/useDraft";
@@ -49,6 +50,13 @@ export function General() {
           checked={general.checkForUpdates}
           onChange={(checkForUpdates) => save({ general: { checkForUpdates } })}
         />
+        <Setting
+          id="quit"
+          title="Quit Talx"
+          hint="Closing the window is not enough: Talx stays, so the shortcut keeps working."
+        >
+          <Button onClick={() => call("quit").catch(toastProblem)}>Quit</Button>
+        </Setting>
       </Section>
       <Section level={3} title="The pill">
         <SelectSetting

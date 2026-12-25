@@ -206,6 +206,11 @@ pub fn show_main(app: AppHandle, to: String) {
 }
 
 #[command(async)]
+pub fn quit(app: AppHandle) {
+    crate::quit(&app);
+}
+
+#[command(async)]
 pub fn pill_size(app: AppHandle, width: f64, height: f64) {
     windows::pill_size(&app, width, height);
 }
