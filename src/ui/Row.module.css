@@ -1,5 +1,10 @@
+.set {
+  container-type: inline-size;
+}
+/* The control moves under the words once those would get too narrow to read. */
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--s2) var(--s5);
@@ -7,6 +12,7 @@
   padding: 11px 0;
 }
 .words {
+  flex: 1 1 9rem;
   min-width: 0;
 }
 .title {
@@ -19,8 +25,8 @@
   text-wrap: pretty;
 }
 .control {
-  flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   max-width: 100%;
@@ -55,13 +61,4 @@
 }
 .group > .rows {
   margin-top: 0;
-}
-
-@media (max-width: 640px) {
-  .row {
-    flex-wrap: wrap;
-  }
-  .control {
-    flex-wrap: wrap;
-  }
 }
