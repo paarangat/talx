@@ -104,7 +104,7 @@ struct Engine {
 struct Loaded {
     path: PathBuf,
     careful: bool,
-    model: Model,
+    /// Holds on to its model.
     session: Session,
     languages: Vec<String>,
     vocabulary: bool,
@@ -132,7 +132,6 @@ impl Ears for Engine {
             careful,
             languages: model.capabilities().map(|capabilities| capabilities.languages).unwrap_or_default(),
             vocabulary: model.supports(Feature::Vocabulary),
-            model,
             session,
         });
         Ok(())
