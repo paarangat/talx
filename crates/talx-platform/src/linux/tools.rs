@@ -44,7 +44,8 @@ pub fn read(name: &str, args: &[&str], timeout: Duration) -> Option<Vec<u8>> {
     });
     let deadline = Instant::now() + timeout;
     let ok = finish(&mut child, deadline, name);
-    let bytes = rx.recv_timeout(deadline.saturating_duration_since(Instant::now()).max(Duration::from_millis(50)));
+    let bytes =
+        rx.recv_timeout(deadline.saturating_duration_since(Instant::now()).max(Duration::from_millis(50)));
     bytes.ok().filter(|_| ok)
 }
 

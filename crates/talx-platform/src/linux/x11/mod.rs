@@ -133,7 +133,8 @@ impl X {
 
 /// Whether we may press keys for the user. Nearly every X server allows it.
 pub fn can_type() -> bool {
-    X::connect().is_some_and(|x| x.conn.extension_information(xtest::X11_EXTENSION_NAME).ok().flatten().is_some())
+    X::connect()
+        .is_some_and(|x| x.conn.extension_information(xtest::X11_EXTENSION_NAME).ok().flatten().is_some())
 }
 
 pub fn copy(text: &str) -> bool {

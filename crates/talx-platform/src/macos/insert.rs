@@ -48,15 +48,11 @@ pub fn insert(request: &Insert) -> Inserted {
         match deliver(request) {
             Ok((target, inserted)) => {
                 let same_app = || apps::front().is_some_and(|app| app.pid == target.pid);
-                let entered =
-                    request.press_enter && same_app() && keys::press_return(false, target.tap);
+                let entered = request.press_enter && same_app() && keys::press_return(false, target.tap);
                 // What was sent off with Enter cannot be undone. And after an empty text, Command+Z
                 // would take back something the user wrote.
                 if !entered && !request.text.is_empty() {
-                    *LAST.lock() = Some(Last {
-                        pid: target.pid,
-                        activity: keys::activity(),
-                    });
+                    *LAST.lock() = Some(Last { pid: target.pid, activity: keys::activity() });
                 }
                 inserted
             }
@@ -99,14 +95,9 @@ fn deliver(request: &Insert) -> Result<(Target, Inserted), ProblemKind> {
 
 fn paste(request: &Insert, target: &Target) -> Result<(), ProblemKind> {
     let progress = pasteboard::Progress::new();
-    let (text, keep, theirs) = (
-        request.text.clone(),
-        request.restore_clipboard,
-        progress.clone(),
-    );
-    let key = main_thread::run(move || {
-        pasteboard::offer(text, keep, theirs).then(|| keys::Shortcut::Paste.key())
-    });
+    let (text, keep, theirs) = (request.text.clone(), request.restore_clipboard, progress.clone());
+    let key =
+        main_thread::run(move || pasteboard::offer(text, keep, theirs).then(|| keys::Shortcut::Paste.key()));
     let key = key.flatten().ok_or(ProblemKind::PasteBlocked)?;
 
     let sent_at = Instant::now();
@@ -120,9 +111,7 @@ fn paste(request: &Insert, target: &Target) -> Result<(), ProblemKind> {
             let mut handover = progress.handover.lock();
             match handover.next(Instant::now()) {
                 Next::Wait(time) => {
-                    progress
-                        .changed
-                        .wait_for(&mut handover, time.min(LOOK_EVERY));
+                    progress.changed.wait_for(&mut handover, time.min(LOOK_EVERY));
                 }
                 done => break done,
             }

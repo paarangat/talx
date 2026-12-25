@@ -37,7 +37,8 @@ fn calls(desktop: Desktop, pane: SystemPane) -> Vec<Call> {
     };
     match pane {
         SystemPane::Microphone => {
-            let mixers: &[Call] = &[("pavucontrol", &["--tab=4"]), ("pwvucontrol", &[]), ("pavucontrol-qt", &[])];
+            let mixers: &[Call] =
+                &[("pavucontrol", &["--tab=4"]), ("pwvucontrol", &[]), ("pavucontrol-qt", &[])];
             [sound, mixers].concat()
         }
         SystemPane::Keyboard | SystemPane::KeyListening => shortcuts.to_vec(),

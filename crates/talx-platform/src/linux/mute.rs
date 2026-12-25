@@ -143,9 +143,10 @@ mod tests {
 
     #[test]
     fn the_note_survives_a_restart() {
-        for output in
-            [Output::Pactl { name: "speakers".into() }, Output::Wpctl { id: "52".into(), name: "speakers".into() }]
-        {
+        for output in [
+            Output::Pactl { name: "speakers".into() },
+            Output::Wpctl { id: "52".into(), name: "speakers".into() },
+        ] {
             assert_eq!(Output::parse(&output.to_text()), Some(output));
         }
         assert_eq!(Output::parse("half a no"), None);

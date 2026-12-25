@@ -6,7 +6,7 @@
 //! on a thread of its own, so the source can return to the system at once.
 
 use crate::system;
-use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
+use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 
 /// Another key this soon after a modifier means typing: Right Alt also writes é, @ and €.
@@ -48,19 +48,14 @@ impl Triggers {
     pub fn start(on: impl Fn(Trigger) + Send + Sync + 'static) -> Option<Self> {
         let (tx, rx) = channel();
         let source = system::trigger_source(Sink(tx.clone()))?;
-        std::thread::Builder::new()
-            .name("talx-triggers".into())
-            .spawn(move || run(&rx, on))
-            .ok()?;
+        std::thread::Builder::new().name("talx-triggers".into()).spawn(move || run(&rx, on)).ok()?;
         Some(Self { tx, source })
     }
 
     /// Names from `talx_core::shortcuts::SINGLE_KEYS`. Unknown names are ignored.
     pub fn set(&self, keys: &[(u32, String)]) {
-        let watched: Vec<(u32, TriggerKey)> = keys
-            .iter()
-            .filter_map(|(id, name)| Some((*id, TriggerKey::from_name(name)?)))
-            .collect();
+        let watched: Vec<(u32, TriggerKey)> =
+            keys.iter().filter_map(|(id, name)| Some((*id, TriggerKey::from_name(name)?))).collect();
         let only_keys: Vec<TriggerKey> = watched.iter().map(|(_, key)| *key).collect();
         self.source.watch(&only_keys);
         let _ = self.tx.send(Msg::Set(watched));
@@ -223,10 +218,7 @@ impl Machine {
     }
 
     fn advance(&mut self, now: Instant) -> Vec<Trigger> {
-        let due = self
-            .held
-            .iter_mut()
-            .filter(|h| h.phase == Phase::Armed && now >= h.since + TYPING_WINDOW);
+        let due = self.held.iter_mut().filter(|h| h.phase == Phase::Armed && now >= h.since + TYPING_WINDOW);
         due.map(|h| {
             h.phase = Phase::Counting;
             Trigger::Down { id: h.id }
@@ -279,13 +271,7 @@ impl Machine {
             phase = Phase::Counting;
             out.push(Trigger::Down { id });
         }
-        self.held.push(Held {
-            id,
-            key,
-            phase,
-            since: at,
-            seen: at,
-        });
+        self.held.push(Held { id, key, phase, since: at, seen: at });
     }
 
     fn released(&mut self, key: TriggerKey, out: &mut Vec<Trigger>) {
@@ -327,10 +313,7 @@ mod tests {
         assert_eq!(m.advance(due - Duration::from_millis(1)), []);
         assert_eq!(m.advance(due), [Down { id: 1 }]);
         assert_eq!(m.deadline(), None);
-        assert_eq!(
-            m.feed(Raw::Up(RightAlt), t + 8 * TYPING_WINDOW),
-            [Up { id: 1 }]
-        );
+        assert_eq!(m.feed(Raw::Up(RightAlt), t + 8 * TYPING_WINDOW), [Up { id: 1 }]);
     }
 
     #[test]
@@ -354,21 +337,13 @@ mod tests {
     #[test]
     fn a_key_after_the_window_does_not_end_a_recording() {
         // The report is late, but its time says the key came after the window.
-        let out = play(&[
-            (0, Raw::Down(RightAlt)),
-            (300, Raw::Other),
-            (900, Raw::Up(RightAlt)),
-        ]);
+        let out = play(&[(0, Raw::Down(RightAlt)), (300, Raw::Other), (900, Raw::Up(RightAlt))]);
         assert_eq!(out, [Armed { id: 1 }, Down { id: 1 }, Up { id: 1 }]);
     }
 
     #[test]
     fn typing_before_the_press_does_not_matter() {
-        let out = play(&[
-            (0, Raw::Other),
-            (10, Raw::Down(RightAlt)),
-            (60, Raw::Up(RightAlt)),
-        ]);
+        let out = play(&[(0, Raw::Other), (10, Raw::Down(RightAlt)), (60, Raw::Up(RightAlt))]);
         assert_eq!(out, [Armed { id: 1 }, Down { id: 1 }, Up { id: 1 }]);
     }
 
@@ -377,72 +352,39 @@ mod tests {
         let mut script = vec![(0, Raw::Down(RightAlt))];
         script.extend((0..200).map(|i| (1000 + i * 33, Raw::Down(RightAlt))));
         script.push((8000, Raw::Up(RightAlt)));
-        assert_eq!(
-            play(&script),
-            [Armed { id: 1 }, Down { id: 1 }, Up { id: 1 }]
-        );
+        assert_eq!(play(&script), [Armed { id: 1 }, Down { id: 1 }, Up { id: 1 }]);
     }
 
     #[test]
     fn a_lost_release_is_noticed_at_the_next_press() {
-        let out = play(&[
-            (0, Raw::Down(RightAlt)),
-            (5000, Raw::Down(RightAlt)),
-            (5050, Raw::Up(RightAlt)),
-        ]);
+        let out = play(&[(0, Raw::Down(RightAlt)), (5000, Raw::Down(RightAlt)), (5050, Raw::Up(RightAlt))]);
         let once = [Armed { id: 1 }, Down { id: 1 }, Up { id: 1 }];
         assert_eq!(out, [once.clone(), once].concat());
     }
 
     #[test]
     fn locking_the_screen_ends_what_is_held() {
-        assert_eq!(
-            play(&[(0, Raw::Down(RightAlt)), (400, Raw::Lost)]).last(),
-            Some(&Up { id: 1 })
-        );
-        let early = play(&[
-            (0, Raw::Down(RightAlt)),
-            (100, Raw::Lost),
-            (200, Raw::Up(RightAlt)),
-        ]);
+        assert_eq!(play(&[(0, Raw::Down(RightAlt)), (400, Raw::Lost)]).last(), Some(&Up { id: 1 }));
+        let early = play(&[(0, Raw::Down(RightAlt)), (100, Raw::Lost), (200, Raw::Up(RightAlt))]);
         assert_eq!(early, [Armed { id: 1 }, Dropped { id: 1 }]);
     }
 
     #[test]
     fn two_modifiers_together_are_a_shortcut() {
         // Right Alt is dropped; Right Ctrl waits its own turn and is dropped by the letter.
-        let out = play(&[
-            (0, Raw::Down(RightAlt)),
-            (50, Raw::Down(RightCtrl)),
-            (100, Raw::Other),
-        ]);
-        assert_eq!(
-            out,
-            [
-                Armed { id: 1 },
-                Dropped { id: 1 },
-                Armed { id: 2 },
-                Dropped { id: 2 }
-            ]
-        );
+        let out = play(&[(0, Raw::Down(RightAlt)), (50, Raw::Down(RightCtrl)), (100, Raw::Other)]);
+        assert_eq!(out, [Armed { id: 1 }, Dropped { id: 1 }, Armed { id: 2 }, Dropped { id: 2 }]);
     }
 
     #[test]
     fn a_trigger_key_that_is_not_in_use_is_just_another_key() {
-        let out = play(&[
-            (0, Raw::Down(RightAlt)),
-            (50, Raw::Down(TriggerKey::RightShift)),
-        ]);
+        let out = play(&[(0, Raw::Down(RightAlt)), (50, Raw::Down(TriggerKey::RightShift))]);
         assert_eq!(out, [Armed { id: 1 }, Dropped { id: 1 }]);
     }
 
     #[test]
     fn mouse_buttons_count_at_once_and_typing_does_not_stop_them() {
-        let out = play(&[
-            (0, Raw::Down(Mouse4)),
-            (50, Raw::Other),
-            (90, Raw::Up(Mouse4)),
-        ]);
+        let out = play(&[(0, Raw::Down(Mouse4)), (50, Raw::Other), (90, Raw::Up(Mouse4))]);
         assert_eq!(out, [Armed { id: 3 }, Down { id: 3 }, Up { id: 3 }]);
     }
 

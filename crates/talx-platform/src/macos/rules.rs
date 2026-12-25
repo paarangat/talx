@@ -42,9 +42,9 @@ pub fn focus(role: &str, subrole: Option<&str>) -> Focus {
     }
     match role {
         "AXTextField" | "AXTextArea" | "AXComboBox" => Focus::Text,
-        "AXButton" | "AXCheckBox" | "AXRadioButton" | "AXPopUpButton" | "AXMenuButton"
-        | "AXSlider" | "AXImage" | "AXStaticText" | "AXLink" | "AXList" | "AXOutline"
-        | "AXTable" | "AXBrowser" | "AXRow" | "AXToolbar" | "AXTabGroup" => Focus::NotText,
+        "AXButton" | "AXCheckBox" | "AXRadioButton" | "AXPopUpButton" | "AXMenuButton" | "AXSlider"
+        | "AXImage" | "AXStaticText" | "AXLink" | "AXList" | "AXOutline" | "AXTable" | "AXBrowser"
+        | "AXRow" | "AXToolbar" | "AXTabGroup" => Focus::NotText,
         _ => Focus::Unknown,
     }
 }
@@ -79,9 +79,7 @@ pub fn is_whole_line_copy(bundle: &str, text: &str) -> bool {
         "com.sublimetext.",
     ];
     EDITORS.iter().any(|editor| bundle.starts_with(editor))
-        && text
-            .strip_suffix('\n')
-            .is_some_and(|line| !line.contains('\n'))
+        && text.strip_suffix('\n').is_some_and(|line| !line.contains('\n'))
 }
 
 // ───────────────────────────── Typing ─────────────────────────────
@@ -149,8 +147,7 @@ pub struct Activity {
 /// dictation in between: that explains two of each.
 pub fn undo_hits_insert(then: Activity, now: Activity) -> bool {
     const EXPLAINED: u32 = 2;
-    now.keys.wrapping_sub(then.keys) <= EXPLAINED
-        && now.clicks.wrapping_sub(then.clicks) <= EXPLAINED
+    now.keys.wrapping_sub(then.keys) <= EXPLAINED && now.clicks.wrapping_sub(then.clicks) <= EXPLAINED
 }
 
 // ───────────────────────────── Triggers ─────────────────────────────
@@ -216,10 +213,7 @@ pub fn read_silenced(text: &str) -> Vec<Silenced> {
             "mute" => None,
             volume => Some(volume.parse().ok().filter(|v| (0.0..=1.0).contains(v))?),
         };
-        Some(Silenced {
-            device: device.to_owned(),
-            volume,
-        })
+        Some(Silenced { device: device.to_owned(), volume })
     };
     text.lines().filter_map(parse).collect()
 }
@@ -238,10 +232,7 @@ pub fn is_temporary_copy(exe: &str) -> bool {
 }
 
 pub fn launch_agent(label: &str, exe: &str) -> String {
-    let exe = exe
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;");
+    let exe = exe.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
     format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -285,10 +276,7 @@ mod tests {
 
     #[test]
     fn a_password_field_is_never_a_text_field() {
-        assert_eq!(
-            focus("AXTextField", Some("AXSecureTextField")),
-            Focus::Password
-        );
+        assert_eq!(focus("AXTextField", Some("AXSecureTextField")), Focus::Password);
         assert_eq!(focus("AXTextField", Some("AXSearchField")), Focus::Text);
         assert_eq!(focus("AXWebArea", None), Focus::Unknown);
         assert_eq!(focus("AXOutline", None), Focus::NotText);
@@ -296,10 +284,7 @@ mod tests {
 
     #[test]
     fn a_copied_line_without_selection_is_not_a_selection() {
-        assert!(is_whole_line_copy(
-            "com.microsoft.VSCodeInsiders",
-            "let a = 1;\n"
-        ));
+        assert!(is_whole_line_copy("com.microsoft.VSCodeInsiders", "let a = 1;\n"));
         assert!(!is_whole_line_copy("com.microsoft.VSCode", "a\nb\n"));
         assert!(!is_whole_line_copy("com.microsoft.VSCode", "word"));
         assert!(!is_whole_line_copy("com.apple.TextEdit", "a line\n"));
@@ -343,30 +328,18 @@ mod tests {
 
     #[test]
     fn undo_stops_once_the_user_went_on_typing() {
-        let then = Activity {
-            keys: u32::MAX,
-            clicks: 7,
-        };
+        let then = Activity { keys: u32::MAX, clicks: 7 };
         assert!(undo_hits_insert(then, then));
         assert!(undo_hits_insert(then, Activity { keys: 1, clicks: 7 }));
         assert!(!undo_hits_insert(then, Activity { keys: 2, clicks: 7 }));
-        assert!(!undo_hits_insert(
-            then,
-            Activity {
-                keys: u32::MAX,
-                clicks: 10
-            }
-        ));
+        assert!(!undo_hits_insert(then, Activity { keys: u32::MAX, clicks: 10 }));
     }
 
     #[test]
     fn right_and_left_modifiers_are_told_apart() {
         const LEFT_AND_RIGHT_OPTION: u64 = 0x8_0060;
         let right = TriggerKey::RightAlt;
-        assert_eq!(
-            modifier_change(61, LEFT_AND_RIGHT_OPTION),
-            Some(Raw::Down(right))
-        );
+        assert_eq!(modifier_change(61, LEFT_AND_RIGHT_OPTION), Some(Raw::Down(right)));
         // Left Option stays down, so the general Option mask is still set.
         assert_eq!(modifier_change(61, 0x8_0020), Some(Raw::Up(right)));
         assert_eq!(modifier_change(58, LEFT_AND_RIGHT_OPTION), Some(Raw::Other));
@@ -378,14 +351,8 @@ mod tests {
     #[test]
     fn silenced_devices_survive_a_crash() {
         let devices = [
-            Silenced {
-                device: "Built In:Output 1".into(),
-                volume: None,
-            },
-            Silenced {
-                device: "AA-BB:output".into(),
-                volume: Some(0.4375),
-            },
+            Silenced { device: "Built In:Output 1".into(), volume: None },
+            Silenced { device: "AA-BB:output".into(), volume: Some(0.4375) },
         ];
         assert_eq!(read_silenced(&write_silenced(&devices)), devices);
         // A damaged file must not turn the volume up to something absurd.

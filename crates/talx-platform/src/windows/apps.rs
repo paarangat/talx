@@ -1,32 +1,30 @@
 //! Which app is in front, which apps are running, and what people call them.
 
-use super::os::{Com, Owned, narrow, take_com_string, wide};
+use super::os::{narrow, take_com_string, wide, Com, Owned};
 use super::rules;
 use parking_lot::Mutex;
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use talx_core::AppRef;
-use windows::Win32::Foundation::{E_ACCESSDENIED, ERROR_SUCCESS, HANDLE, HWND, LPARAM};
-use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
+use windows::core::{w, BOOL, HRESULT, PCWSTR, PWSTR};
+use windows::Win32::Foundation::{ERROR_SUCCESS, E_ACCESSDENIED, HANDLE, HWND, LPARAM};
+use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
 use windows::Win32::Security::{
-    GetSidSubAuthority, GetSidSubAuthorityCount, GetTokenInformation, TOKEN_MANDATORY_LABEL,
-    TOKEN_QUERY, TokenIntegrityLevel,
+    GetSidSubAuthority, GetSidSubAuthorityCount, GetTokenInformation, TokenIntegrityLevel,
+    TOKEN_MANDATORY_LABEL, TOKEN_QUERY,
 };
-use windows::Win32::Storage::FileSystem::{
-    GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
-};
+use windows::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
 use windows::Win32::Storage::Packaging::Appx::GetApplicationUserModelId;
 use windows::Win32::System::Threading::{
-    GetCurrentProcess, GetCurrentProcessId, OpenProcess, OpenProcessToken, PROCESS_NAME_WIN32,
-    PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+    GetCurrentProcess, GetCurrentProcessId, OpenProcess, OpenProcessToken, QueryFullProcessImageNameW,
+    PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
 };
 use windows::Win32::UI::Shell::{IShellItem, SHCreateItemFromParsingName, SIGDN_NORMALDISPLAY};
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumChildWindows, EnumWindows, GUITHREADINFO, GW_OWNER, GWL_EXSTYLE, GetClassNameW,
-    GetForegroundWindow, GetGUIThreadInfo, GetWindow, GetWindowLongPtrW, GetWindowThreadProcessId,
-    InternalGetWindowText, IsWindowVisible, WS_EX_TOOLWINDOW,
+    EnumChildWindows, EnumWindows, GetClassNameW, GetForegroundWindow, GetGUIThreadInfo, GetWindow,
+    GetWindowLongPtrW, GetWindowThreadProcessId, InternalGetWindowText, IsWindowVisible, GUITHREADINFO,
+    GWL_EXSTYLE, GW_OWNER, WS_EX_TOOLWINDOW,
 };
-use windows::core::{BOOL, HRESULT, PCWSTR, PWSTR, w};
 
 /// The window that gets the text.
 pub struct Target {
@@ -50,8 +48,7 @@ impl Target {
         // Teams and Outlook show a web page whose clipboard is handled by another process.
         const WEB_VIEW: &str = "msedgewebview2.exe";
         process.is_none_or(|p| {
-            self.processes.contains(&p)
-                || exe_path(p).is_some_and(|path| exe_name(&path) == WEB_VIEW)
+            self.processes.contains(&p) || exe_path(p).is_some_and(|path| exe_name(&path) == WEB_VIEW)
         })
     }
 
@@ -75,12 +72,7 @@ pub fn target() -> Option<Target> {
     let path = exe_path(app).unwrap_or_default();
     let mut processes = vec![app];
     processes.extend(focused_process(window).filter(|p| *p != app));
-    Some(Target {
-        window,
-        exe: exe_name(&path),
-        class: class_name(window),
-        processes,
-    })
+    Some(Target { window, exe: exe_name(&path), class: class_name(window), processes })
 }
 
 pub fn running_apps() -> Vec<AppRef> {
@@ -148,13 +140,7 @@ fn app_process(window: HWND) -> Option<u32> {
     }
     let mut search = Inside { frame, app: None };
     // SAFETY: `find_app` treats the argument as the `Inside` passed here, only during this call.
-    let _ = unsafe {
-        EnumChildWindows(
-            Some(window),
-            Some(find_app),
-            LPARAM(&raw mut search as isize),
-        )
-    };
+    let _ = unsafe { EnumChildWindows(Some(window), Some(find_app), LPARAM(&raw mut search as isize)) };
     search.app.or(Some(frame))
 }
 
@@ -177,10 +163,7 @@ unsafe extern "system" fn collect_window(window: HWND, list: LPARAM) -> BOOL {
 }
 
 fn focused_process(window: HWND) -> Option<u32> {
-    let mut info = GUITHREADINFO {
-        cbSize: size_of::<GUITHREADINFO>() as u32,
-        ..Default::default()
-    };
+    let mut info = GUITHREADINFO { cbSize: size_of::<GUITHREADINFO>() as u32, ..Default::default() };
     // SAFETY: `info` says its own size and outlives the call.
     unsafe {
         let thread = GetWindowThreadProcessId(window, None);
@@ -196,12 +179,8 @@ fn is_app_window(window: HWND) -> bool {
     // SAFETY: every pointer is to a local that outlives its call. The title is read from Windows'
     // own copy, so an app that hangs cannot hold us up; only whether there is one matters.
     unsafe {
-        let _ = DwmGetWindowAttribute(
-            window,
-            DWMWA_CLOAKED,
-            (&raw mut cloaked).cast(),
-            size_of::<u32>() as u32,
-        );
+        let _ =
+            DwmGetWindowAttribute(window, DWMWA_CLOAKED, (&raw mut cloaked).cast(), size_of::<u32>() as u32);
         IsWindowVisible(window).as_bool()
             && GetWindow(window, GW_OWNER).map_or(true, |owner| owner.is_invalid())
             && GetWindowLongPtrW(window, GWL_EXSTYLE) as u32 & WS_EX_TOOLWINDOW.0 == 0
@@ -219,17 +198,12 @@ fn class_name(window: HWND) -> String {
 }
 
 fn exe_name(path: &str) -> String {
-    Path::new(path)
-        .file_name()
-        .map(|n| n.to_string_lossy().to_lowercase())
-        .unwrap_or_default()
+    Path::new(path).file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default()
 }
 
 fn open(process: u32) -> Result<Owned, HRESULT> {
     // SAFETY: asks for the weakest right there is; the handle is closed by its guard.
-    unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process) }
-        .map(Owned)
-        .map_err(|e| e.code())
+    unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process) }.map(Owned).map_err(|e| e.code())
 }
 
 fn exe_path(process: u32) -> Option<String> {
@@ -250,19 +224,13 @@ fn app_ref(process: u32) -> Option<AppRef> {
     let path = exe_path(process)?;
     let id = exe_name(&path);
     if let Some(name) = NAMES.lock().as_ref().and_then(|names| names.get(&path)) {
-        return Some(AppRef {
-            id,
-            name: name.clone(),
-        });
+        return Some(AppRef { id, name: name.clone() });
     }
     let name = store_name(process).unwrap_or_else(|| {
         let [description, product] = version_info(&path).unwrap_or_default();
         rules::friendly_name(&description, &product, &id)
     });
-    NAMES
-        .lock()
-        .get_or_insert_default()
-        .insert(path, name.clone());
+    NAMES.lock().get_or_insert_default().insert(path, name.clone());
     Some(AppRef { id, name })
 }
 
@@ -316,10 +284,7 @@ fn version_info(path: &str) -> Option<[String; 2]> {
         }
         let language = std::slice::from_raw_parts(language.cast::<u16>(), 2);
         let read = |field: &str| {
-            let key = format!(
-                "\\StringFileInfo\\{:04x}{:04x}\\{field}",
-                language[0], language[1]
-            );
+            let key = format!("\\StringFileInfo\\{:04x}{:04x}\\{field}", language[0], language[1]);
             query(PCWSTR(wide(&key).as_ptr())).map_or_else(String::new, |(text, units)| {
                 narrow(std::slice::from_raw_parts(text.cast::<u16>(), units))
             })
@@ -340,8 +305,7 @@ fn integrity(process: HANDLE) -> Result<u32, HRESULT> {
         let token = Owned(token);
         let size = size_of_val(&buffer) as u32;
         let into = Some(buffer.as_mut_ptr().cast());
-        GetTokenInformation(token.0, TokenIntegrityLevel, into, size, &mut 0)
-            .map_err(|e| e.code())?;
+        GetTokenInformation(token.0, TokenIntegrityLevel, into, size, &mut 0).map_err(|e| e.code())?;
         let label = (*buffer.as_ptr().cast::<TOKEN_MANDATORY_LABEL>()).Label.Sid;
         let parts = u32::from(*GetSidSubAuthorityCount(label));
         Ok(*GetSidSubAuthority(label, parts.saturating_sub(1)))

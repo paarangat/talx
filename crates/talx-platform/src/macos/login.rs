@@ -26,10 +26,7 @@ pub fn set_launch_at_login(on: bool, exe: &Path) -> bool {
         match register() {
             SMAppServiceStatus::Enabled => return remove_agent(),
             SMAppServiceStatus::RequiresApproval => return false,
-            status => log::warn!(
-                "macOS did not register the login item (status {})",
-                status.0
-            ),
+            status => log::warn!("macOS did not register the login item (status {})", status.0),
         }
     }
     write_agent(&exe)
@@ -52,20 +49,14 @@ fn unregister() -> bool {
     // SAFETY: as in `register`.
     unsafe {
         let service = SMAppService::mainAppService();
-        let known = [
-            SMAppServiceStatus::Enabled,
-            SMAppServiceStatus::RequiresApproval,
-        ];
+        let known = [SMAppServiceStatus::Enabled, SMAppServiceStatus::RequiresApproval];
         !known.contains(&service.status()) || service.unregisterAndReturnError().is_ok()
     }
 }
 
 fn agent_file() -> Option<PathBuf> {
     let home = PathBuf::from(std::env::var_os("HOME")?);
-    Some(
-        home.join("Library/LaunchAgents")
-            .join(format!("{LABEL}.plist")),
-    )
+    Some(home.join("Library/LaunchAgents").join(format!("{LABEL}.plist")))
 }
 
 /// Takes effect at the next login. Loading it now would start a second Talx.

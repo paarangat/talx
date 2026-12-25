@@ -13,7 +13,8 @@ use std::time::{Duration, Instant};
 use x11rb::connection::{Connection, RequestConnection};
 use x11rb::protocol::xproto::{
     Atom, AtomEnum, ChangeWindowAttributesAux, ConnectionExt as _, EventMask, PropMode, Property,
-    PropertyNotifyEvent, SelectionNotifyEvent, SelectionRequestEvent, Timestamp, Window, SELECTION_NOTIFY_EVENT,
+    PropertyNotifyEvent, SelectionNotifyEvent, SelectionRequestEvent, Timestamp, Window,
+    SELECTION_NOTIFY_EVENT,
 };
 use x11rb::protocol::Event;
 use x11rb::wrapper::ConnectionExt as _;
@@ -54,7 +55,9 @@ impl Content {
         // "Whatever text you have": the answer says which kind it is.
         forms.push(Form { target: a.TEXT, kind: a.UTF8_STRING, bytes });
         // The oldest form knows only Latin letters. Half a text would be worse than none.
-        if let Some(latin) = text.chars().map(|c| u8::try_from(u32::from(c)).ok()).collect::<Option<Vec<u8>>>() {
+        if let Some(latin) =
+            text.chars().map(|c| u8::try_from(u32::from(c)).ok()).collect::<Option<Vec<u8>>>()
+        {
             let string = Atom::from(AtomEnum::STRING);
             forms.push(Form { target: string, kind: string, bytes: Arc::new(latin) });
         }
@@ -152,7 +155,8 @@ impl Owner {
     /// Puts back what [`snapshot`] found.
     pub fn restore(&self, x: &X, selection: Atom, content: Content) {
         if content.0.is_empty() {
-            let since = self.offers.lock().remove(&selection).map_or(x11rb::CURRENT_TIME, |offer| offer.since);
+            let since =
+                self.offers.lock().remove(&selection).map_or(x11rb::CURRENT_TIME, |offer| offer.since);
             let _ = self.x.conn.set_selection_owner(NONE, selection, since);
             let _ = self.x.conn.flush();
         } else {
@@ -257,12 +261,19 @@ impl Owner {
         let x = &self.x;
         if target == x.atoms.TARGETS {
             let ours = [x.atoms.TARGETS, x.atoms.MULTIPLE, x.atoms.TIMESTAMP];
-            let targets: Vec<Atom> = ours.into_iter().chain(offer.content.0.iter().map(|f| f.target)).collect();
+            let targets: Vec<Atom> =
+                ours.into_iter().chain(offer.content.0.iter().map(|f| f.target)).collect();
             x.conn.change_property32(PropMode::REPLACE, window, property, AtomEnum::ATOM, &targets)?;
             return Ok(true);
         }
         if target == x.atoms.TIMESTAMP {
-            x.conn.change_property32(PropMode::REPLACE, window, property, AtomEnum::INTEGER, &[offer.since])?;
+            x.conn.change_property32(
+                PropMode::REPLACE,
+                window,
+                property,
+                AtomEnum::INTEGER,
+                &[offer.since],
+            )?;
             return Ok(true);
         }
         let Some(form) = offer.content.form(target) else { return Ok(false) };
@@ -293,14 +304,21 @@ impl Owner {
     /// The next piece of a long answer, and an empty one at the end.
     fn deliver(&self, event: PropertyNotifyEvent, deliveries: &mut Vec<Delivery>) -> anyhow::Result<()> {
         let x = &self.x;
-        let Some(at) = deliveries.iter().position(|d| (d.window, d.property) == (event.window, event.atom)) else {
+        let Some(at) = deliveries.iter().position(|d| (d.window, d.property) == (event.window, event.atom))
+        else {
             return Ok(());
         };
         let delivery = &mut deliveries[at];
         let bytes = &delivery.form.bytes;
         let end = bytes.len().min(delivery.sent + PIECE.min(x.conn.maximum_request_bytes() / 2));
         let piece = &bytes[delivery.sent..end];
-        x.conn.change_property8(PropMode::REPLACE, delivery.window, delivery.property, delivery.form.kind, piece)?;
+        x.conn.change_property8(
+            PropMode::REPLACE,
+            delivery.window,
+            delivery.property,
+            delivery.form.kind,
+            piece,
+        )?;
         let done = piece.is_empty();
         delivery.sent = end;
         delivery.last_step = Instant::now();
@@ -397,14 +415,17 @@ fn read(x: &X, selection: Atom, target: Atom, timeout: Duration) -> Option<Form>
     let request = |time| x.conn.convert_selection(x.window, selection, target, property, time);
     request(x11rb::CURRENT_TIME).ok()?;
     let answered = x.wait_for(timeout, |event| match event {
-        Event::SelectionNotify(e) if (e.selection, e.target) == (selection, target) => Some(e.property != NONE),
+        Event::SelectionNotify(e) if (e.selection, e.target) == (selection, target) => {
+            Some(e.property != NONE)
+        }
         _ => None,
     })?;
     if !answered {
         return None;
     }
     // Deleting the property tells the owner that we have it.
-    let take = || x.conn.get_property(true, x.window, property, AtomEnum::ANY, 0, u32::MAX / 4).ok()?.reply().ok();
+    let take =
+        || x.conn.get_property(true, x.window, property, AtomEnum::ANY, 0, u32::MAX / 4).ok()?.reply().ok();
     let first = take()?;
     if first.type_ != x.atoms.INCR {
         return Some(Form { target, kind: first.type_, bytes: Arc::new(first.value) });

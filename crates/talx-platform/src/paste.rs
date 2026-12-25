@@ -77,13 +77,7 @@ pub struct Handover {
 impl Handover {
     /// Call right before the text is offered, so that no report comes too early.
     pub fn new(receipts: Receipts) -> Self {
-        Self {
-            receipts,
-            sent_at: None,
-            failed: false,
-            last_collected: None,
-            replaced: false,
-        }
+        Self { receipts, sent_at: None, failed: false, last_collected: None, replaced: false }
     }
 
     /// Call immediately *before* sending the shortcut: a quick app may collect the text while the
@@ -222,10 +216,7 @@ mod tests {
     #[test]
     fn waits_while_the_user_still_holds_keys() {
         let h = Handover::new(Receipts::Reported);
-        assert!(matches!(
-            h.next(Instant::now() + 60 * GIVE_UP),
-            Next::Wait(_)
-        ));
+        assert!(matches!(h.next(Instant::now() + 60 * GIVE_UP), Next::Wait(_)));
     }
 
     #[test]

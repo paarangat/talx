@@ -5,16 +5,15 @@ use super::{apps, clipboard};
 use std::cell::{Cell, RefCell};
 use std::sync::Once;
 use std::time::{Duration, Instant};
+use windows::core::{w, PCWSTR};
 use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::DataExchange::GetOpenClipboardWindow;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, HWND_MESSAGE, MSG,
-    MWMO_INPUTAVAILABLE, MsgWaitForMultipleObjectsEx, PM_REMOVE, PeekMessageW, QS_ALLINPUT,
-    RegisterClassW, WINDOW_EX_STYLE, WINDOW_STYLE, WM_DESTROYCLIPBOARD, WM_RENDERALLFORMATS,
-    WM_RENDERFORMAT, WNDCLASSW,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, MsgWaitForMultipleObjectsEx,
+    PeekMessageW, RegisterClassW, HWND_MESSAGE, MSG, MWMO_INPUTAVAILABLE, PM_REMOVE, QS_ALLINPUT,
+    WINDOW_EX_STYLE, WINDOW_STYLE, WM_DESTROYCLIPBOARD, WM_RENDERALLFORMATS, WM_RENDERFORMAT, WNDCLASSW,
 };
-use windows::core::{PCWSTR, w};
 
 const CLASS: PCWSTR = w!("TalxClipboard");
 
@@ -56,11 +55,9 @@ impl ClipboardWindow {
             });
             let (plain, normal) = (WINDOW_EX_STYLE(0), WINDOW_STYLE(0));
             let (parent, program) = (Some(HWND_MESSAGE), Some(program));
-            CreateWindowExW(
-                plain, CLASS, None, normal, 0, 0, 0, 0, parent, None, program, None,
-            )
-            .ok()
-            .map(Self)
+            CreateWindowExW(plain, CLASS, None, normal, 0, 0, 0, 0, parent, None, program, None)
+                .ok()
+                .map(Self)
         }
     }
 
@@ -71,8 +68,7 @@ impl ClipboardWindow {
     /// Answers whoever asks for the text, for at most this long. Returns early after an answer.
     pub fn serve(&self, max: Duration) {
         // A little over rather than under, or the caller would ask again for the last fraction.
-        let wait =
-            u32::try_from(max.as_millis()).unwrap_or(u32::MAX - 1) + u32::from(!max.is_zero());
+        let wait = u32::try_from(max.as_millis()).unwrap_or(u32::MAX - 1) + u32::from(!max.is_zero());
         let mut message = MSG::default();
         // SAFETY: `message` outlives the calls. Requests from other programs are answered inside
         // `PeekMessageW`.
@@ -102,21 +98,13 @@ impl Drop for ClipboardWindow {
     }
 }
 
-unsafe extern "system" fn on_message(
-    window: HWND,
-    message: u32,
-    wparam: WPARAM,
-    lparam: LPARAM,
-) -> LRESULT {
+unsafe extern "system" fn on_message(window: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     match message {
         WM_RENDERFORMAT if wparam.0 == clipboard::UNICODE_TEXT as usize => {
             // SAFETY: takes nothing.
             let reader = unsafe { GetOpenClipboardWindow() }.ok();
             TEXT.with_borrow(|text| clipboard::put(clipboard::UNICODE_TEXT, text));
-            READ.set(Some(Read {
-                at: Instant::now(),
-                by: reader.and_then(apps::window_process),
-            }));
+            READ.set(Some(Read { at: Instant::now(), by: reader.and_then(apps::window_process) }));
         }
         WM_RENDERALLFORMATS => {
             TEXT.with_borrow(|text| clipboard::hand_over_for_good(window, text));

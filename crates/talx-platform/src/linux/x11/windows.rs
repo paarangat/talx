@@ -31,12 +31,15 @@ pub fn frontmost_app() -> Option<AppRef> {
 pub fn running_apps() -> Vec<AppRef> {
     let Some(x) = X::connect() else { return Vec::new() };
     let windows = numbers(&x, x.root, x.atoms._NET_CLIENT_LIST, AtomEnum::WINDOW.into());
-    let apps = windows.into_iter().filter(|window| is_ordinary(&x, *window)).filter_map(|window| app(&x, window));
+    let apps =
+        windows.into_iter().filter(|window| is_ordinary(&x, *window)).filter_map(|window| app(&x, window));
     apps::tidy(apps.filter(|active| !active.is_talx).map(|active| active.app).collect())
 }
 
 pub fn front(x: &X) -> Front {
-    if !numbers(x, x.root, x.atoms._NET_SUPPORTED, AtomEnum::ATOM.into()).contains(&x.atoms._NET_ACTIVE_WINDOW) {
+    if !numbers(x, x.root, x.atoms._NET_SUPPORTED, AtomEnum::ATOM.into())
+        .contains(&x.atoms._NET_ACTIVE_WINDOW)
+    {
         return with_focus(x).map_or(Front::Unknown, Front::App);
     }
     match numbers(x, x.root, x.atoms._NET_ACTIVE_WINDOW, AtomEnum::WINDOW.into()).first() {
@@ -81,6 +84,10 @@ fn is_ordinary(x: &X, window: Window) -> bool {
 }
 
 fn numbers(x: &X, window: Window, property: Atom, kind: Atom) -> Vec<u32> {
-    let reply = x.conn.get_property(false, window, property, kind, 0, 4096).ok().and_then(|cookie| cookie.reply().ok());
+    let reply = x
+        .conn
+        .get_property(false, window, property, kind, 0, 4096)
+        .ok()
+        .and_then(|cookie| cookie.reply().ok());
     reply.and_then(|reply| Some(reply.value32()?.collect())).unwrap_or_default()
 }

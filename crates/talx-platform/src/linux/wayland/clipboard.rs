@@ -73,13 +73,16 @@ pub fn save(kind: Kind) -> Saved {
     if let Some(text) = read_text(kind) {
         return Saved::Bytes { form: TEXT.into(), bytes: text.into_bytes() };
     }
-    with_native(|clipboard| clipboard.get().clipboard(kind.native()).image()).map_or(Saved::Nothing, Saved::Picture)
+    with_native(|clipboard| clipboard.get().clipboard(kind.native()).image())
+        .map_or(Saved::Nothing, Saved::Picture)
 }
 
 pub fn restore(kind: Kind, saved: Saved) {
     let restored = match saved {
         Saved::Nothing if tools::has("wl-copy") => tools::run("wl-copy", &kind.args(&["--clear"])),
-        Saved::Nothing => with_native(|clipboard| clipboard.set().clipboard(kind.native()).text("")).is_some(),
+        Saved::Nothing => {
+            with_native(|clipboard| clipboard.set().clipboard(kind.native()).text("")).is_some()
+        }
         Saved::Bytes { form, bytes } if tools::has("wl-copy") => {
             tools::feed("wl-copy", &kind.args(&["--type", &form]), &bytes, TIMEOUT)
         }
@@ -106,7 +109,9 @@ fn best_form(offered: &str) -> Option<&str> {
 /// Newer versions can mark a copy as private. Older ones stop with an error when asked to.
 fn knows_sensitive() -> bool {
     static KNOWS: OnceLock<bool> = OnceLock::new();
-    *KNOWS.get_or_init(|| tools::read_text("wl-copy", &["--help"]).is_some_and(|help| help.contains("--sensitive")))
+    *KNOWS.get_or_init(|| {
+        tools::read_text("wl-copy", &["--help"]).is_some_and(|help| help.contains("--sensitive"))
+    })
 }
 
 /// Kept for good: a copied text disappears together with the program that offers it.
@@ -134,7 +139,10 @@ mod tests {
     #[test]
     fn the_most_useful_form_is_kept() {
         assert_eq!(best_form("text/html\nimage/png\nimage/bmp\n"), Some("image/png"));
-        assert_eq!(best_form("text/html\nimage/png\ntext/plain;charset=utf-8\nUTF8_STRING\n"), Some("text/plain;charset=utf-8"));
+        assert_eq!(
+            best_form("text/html\nimage/png\ntext/plain;charset=utf-8\nUTF8_STRING\n"),
+            Some("text/plain;charset=utf-8")
+        );
         assert_eq!(best_form("text/plain\ntext/uri-list\n"), Some("text/uri-list"));
         assert_eq!(best_form("image/tiff\n"), Some("image/tiff"));
         assert_eq!(best_form("application/x-drawing\n"), Some("application/x-drawing"));

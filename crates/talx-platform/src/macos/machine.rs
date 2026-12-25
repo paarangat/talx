@@ -61,8 +61,6 @@ pub fn computer_name() -> String {
         NonNull::new(SCDynamicStoreCopyComputerName(null(), null_mut()))
             .map(|name| CFRetained::from_raw(name))
     };
-    let name = name
-        .map(|name| name.to_string())
-        .filter(|name| !name.trim().is_empty());
+    let name = name.map(|name| name.to_string()).filter(|name| !name.trim().is_empty());
     name.unwrap_or_else(|| "Mac".into())
 }

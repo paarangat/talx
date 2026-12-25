@@ -22,34 +22,62 @@ use talx_core::{AppRef, MicAccess, Permissions, SystemPane, TypeAccess};
 
 pub fn frontmost_app() -> Option<AppRef> {
     let session = Session::current();
-    if session.wayland { wayland::frontmost_app(session) } else { x11::frontmost_app() }
+    if session.wayland {
+        wayland::frontmost_app(session)
+    } else {
+        x11::frontmost_app()
+    }
 }
 
 pub fn running_apps() -> Vec<AppRef> {
     let session = Session::current();
-    if session.wayland { wayland::running_apps(session) } else { x11::running_apps() }
+    if session.wayland {
+        wayland::running_apps(session)
+    } else {
+        x11::running_apps()
+    }
 }
 
 pub fn selected_text() -> Option<String> {
-    if Session::current().wayland { wayland::selected_text() } else { x11::selected_text() }
+    if Session::current().wayland {
+        wayland::selected_text()
+    } else {
+        x11::selected_text()
+    }
 }
 
 pub fn insert(request: &Insert) -> Inserted {
     let session = Session::current();
-    if session.wayland { wayland::insert(session, request) } else { x11::insert(request) }
+    if session.wayland {
+        wayland::insert(session, request)
+    } else {
+        x11::insert(request)
+    }
 }
 
 pub fn undo_insert() -> bool {
     let session = Session::current();
-    if session.wayland { wayland::undo_insert(session) } else { x11::undo_insert() }
+    if session.wayland {
+        wayland::undo_insert(session)
+    } else {
+        x11::undo_insert()
+    }
 }
 
 pub fn copy(text: &str) -> bool {
-    if Session::current().wayland { wayland::copy(text) } else { x11::copy(text) }
+    if Session::current().wayland {
+        wayland::copy(text)
+    } else {
+        x11::copy(text)
+    }
 }
 
 pub fn clipboard_text() -> Option<String> {
-    if Session::current().wayland { wayland::clipboard_text() } else { x11::clipboard_text() }
+    if Session::current().wayland {
+        wayland::clipboard_text()
+    } else {
+        x11::clipboard_text()
+    }
 }
 
 /// Asked again and again while the settings are open, so it has to be quick.
@@ -89,7 +117,11 @@ pub fn computer_name() -> String {
     let read = |file: &str| std::fs::read_to_string(file).unwrap_or_default();
     let info = read("/etc/machine-info");
     let pretty = info.lines().find_map(|line| line.strip_prefix("PRETTY_HOSTNAME="));
-    let names = [pretty.unwrap_or_default().trim_matches(['"', '\'']).to_string(), read("/etc/hostname"), read("/proc/sys/kernel/hostname")];
+    let names = [
+        pretty.unwrap_or_default().trim_matches(['"', '\'']).to_string(),
+        read("/etc/hostname"),
+        read("/proc/sys/kernel/hostname"),
+    ];
     let name = names.iter().map(|name| name.trim()).find(|name| !name.is_empty());
     name.unwrap_or("Linux").to_string()
 }
