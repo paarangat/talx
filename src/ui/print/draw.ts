@@ -287,7 +287,7 @@ export function drawLive(
   g.fill();
 }
 
-/** Finished talking: the pink sets to ink from left to right. `done` 0 to 1. */
+/** Finished talking: the live colour sets to copper from left to right. `done` 0 to 1. */
 export function drawSetting(canvas: HTMLCanvasElement, levels: readonly number[], done: number) {
   const page = open(canvas);
   if (!page) return;

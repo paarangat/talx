@@ -12,7 +12,7 @@ import { Round } from "./Round";
 /** Writing takes a second. When it takes this long, there has to be a way out. */
 const SLOW_MS = 6000;
 
-/** What was just said sets from pink to ink, fast at first. Nobody knows how long it will take. */
+/** What was just said sets from the live colour to copper, fast at first. Nobody knows how long it will take. */
 function SettingPrint() {
   const lessMotion = useLessMotion();
   const done = useRef(0);

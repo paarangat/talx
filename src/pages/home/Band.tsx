@@ -9,7 +9,7 @@ import { drawBand, place } from "./drawBand";
 
 const HEIGHT = 168;
 const ROOM = 18;
-/** How long the pink takes to set to ink. */
+/** How long the live colour takes to set to copper. */
 const SETS = 1100;
 /** Sound arrives 20 times a second, so more pictures than this only cost battery. */
 const FRAME = 1000 / 31;

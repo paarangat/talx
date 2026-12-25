@@ -590,7 +590,7 @@ export function settings(platform: Platform): Settings {
   return {
     onboardingDone: true,
     general: { launchAtLogin: false, showStats: true, typingWpm: 40, checkForUpdates: true },
-    appearance: { theme: "system", font: "commissioner", textScale: 1, motion: "system" },
+    appearance: { theme: "light", font: "standard", textScale: 1, motion: "system" },
     shortcuts: {
       dictate: mac ? "Alt+Space" : "Ctrl+Shift+Space",
       editSelection: mac ? "Alt+Shift+Space" : "Ctrl+Alt+Space",

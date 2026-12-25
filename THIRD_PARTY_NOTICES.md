@@ -125,7 +125,7 @@ The Silero speech detector is inside the installer (MIT, Copyright (c) 2020-pres
 
 ## Fonts and icons
 
-- [Commissioner](https://github.com/kosbarts/Commissioner), Copyright 2019 The Commissioner Project Authors, SIL Open Font License 1.1
+- [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), Copyright 2022 The Bricolage Grotesque Project Authors, SIL Open Font License 1.1
 - [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors, SIL Open Font License 1.1
 - [Lucide](https://lucide.dev), ISC License, Copyright (c) Lucide Contributors
 
