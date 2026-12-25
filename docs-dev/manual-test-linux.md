@@ -2,7 +2,8 @@
 
 The decisions are covered by tests, pasting on X11 is tested against a real X server
 (`xvfb-run -a cargo test -p talx-platform -- --ignored --test-threads=1`), and pasting on Wayland
-against stand-ins for `wl-copy` and `wtype`. Nothing below has been run on a desktop yet.
+against stand-ins for `wl-copy` and `wtype`. On one of GitHub's machines (Ubuntu, X11, Openbox) Talx
+heard a recorded sentence and wrote it into Mousepad. Nobody has gone through the list below yet.
 
 Go through it on these four, because they behave differently: **GNOME** on Wayland, **KDE** on
 Wayland, **Sway** or Hyprland, and any desktop on **X11** (Xfce, Cinnamon, MATE).
