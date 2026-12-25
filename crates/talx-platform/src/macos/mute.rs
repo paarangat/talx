@@ -5,11 +5,10 @@
 
 use super::rules::{read_silenced, write_silenced, Silenced};
 use objc2_core_audio::{
-    kAudioDevicePropertyDeviceUID, kAudioDevicePropertyMute,
-    kAudioHardwarePropertyDefaultOutputDevice, kAudioHardwarePropertyTranslateUIDToDevice,
-    kAudioObjectPropertyElementMain, kAudioObjectPropertyScopeGlobal,
-    kAudioObjectPropertyScopeOutput, kAudioObjectSystemObject, AudioObjectGetPropertyData,
-    AudioObjectID, AudioObjectIsPropertySettable, AudioObjectPropertyAddress,
+    kAudioDevicePropertyDeviceUID, kAudioDevicePropertyMute, kAudioHardwarePropertyDefaultOutputDevice,
+    kAudioHardwarePropertyTranslateUIDToDevice, kAudioObjectPropertyElementMain,
+    kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyScopeOutput, kAudioObjectSystemObject,
+    AudioObjectGetPropertyData, AudioObjectID, AudioObjectIsPropertySettable, AudioObjectPropertyAddress,
     AudioObjectSetPropertyData,
 };
 use objc2_core_foundation::{CFRetained, CFString};
@@ -38,13 +37,7 @@ pub fn mute_others(mute: bool, data_dir: &Path) {
         silence(silenced, &file);
     } else if !silenced.is_empty() {
         // A headset that is gone for now stays on the list until it is back.
-        save(
-            &file,
-            &silenced
-                .into_iter()
-                .filter(|s| !bring_back(s))
-                .collect::<Vec<_>>(),
-        );
+        save(&file, &silenced.into_iter().filter(|s| !bring_back(s)).collect::<Vec<_>>());
     }
 }
 

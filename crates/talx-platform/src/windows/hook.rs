@@ -8,20 +8,20 @@ use super::rules;
 use crate::trigger::{Handle, Raw, Sink, Source, TriggerKey};
 use parking_lot::Mutex;
 use std::cell::RefCell;
-use std::sync::Arc;
 use std::sync::mpsc::sync_channel;
+use std::sync::Arc;
 use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Threading::{
     GetCurrentThread, GetCurrentThreadId, SetThreadPriority, THREAD_PRIORITY_HIGHEST,
 };
-use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
+use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, DispatchMessageW, EVENT_SYSTEM_DESKTOPSWITCH, GetMessageW, HC_ACTION, HHOOK,
-    HOOKPROC, KBDLLHOOKSTRUCT, KillTimer, LLKHF_UP, MSG, MSLLHOOKSTRUCT, PM_NOREMOVE, PeekMessageW,
-    PostThreadMessageW, SetTimer, SetWindowsHookExW, UnhookWindowsHookEx, WH_KEYBOARD_LL,
-    WH_MOUSE_LL, WINDOWS_HOOK_ID, WINEVENT_OUTOFCONTEXT, WM_APP, WM_MBUTTONDOWN, WM_MBUTTONUP,
-    WM_QUIT, WM_TIMER, WM_XBUTTONDOWN, WM_XBUTTONUP,
+    CallNextHookEx, DispatchMessageW, GetMessageW, KillTimer, PeekMessageW, PostThreadMessageW, SetTimer,
+    SetWindowsHookExW, UnhookWindowsHookEx, EVENT_SYSTEM_DESKTOPSWITCH, HC_ACTION, HHOOK, HOOKPROC,
+    KBDLLHOOKSTRUCT, LLKHF_UP, MSG, MSLLHOOKSTRUCT, PM_NOREMOVE, WH_KEYBOARD_LL, WH_MOUSE_LL,
+    WINDOWS_HOOK_ID, WINEVENT_OUTOFCONTEXT, WM_APP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_QUIT, WM_TIMER,
+    WM_XBUTTONDOWN, WM_XBUTTONUP,
 };
 
 /// The keys to watch have changed, or the hooks have to be made anew.
@@ -55,10 +55,7 @@ pub fn start(sink: Sink) -> Option<Handle> {
             }
         })
         .ok()?;
-    Some(Box::new(Watcher {
-        thread: thread.recv().ok()?,
-        wanted,
-    }))
+    Some(Box::new(Watcher { thread: thread.recv().ok()?, wanted }))
 }
 
 struct Watcher {
@@ -98,15 +95,8 @@ fn run(wanted: &Mutex<Vec<TriggerKey>>) {
     let (desktop, timer) = unsafe {
         let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
         let event = EVENT_SYSTEM_DESKTOPSWITCH;
-        let desktop = SetWinEventHook(
-            event,
-            event,
-            None,
-            Some(on_desktop_change),
-            0,
-            0,
-            WINEVENT_OUTOFCONTEXT,
-        );
+        let desktop =
+            SetWinEventHook(event, event, None, Some(on_desktop_change), 0, 0, WINEVENT_OUTOFCONTEXT);
         (desktop, SetTimer(None, 0, RENEW_EVERY_MS, None))
     };
     let mut hooks = Hooks::default();
@@ -156,10 +146,7 @@ impl Hooks {
     }
 
     fn remove(&mut self) {
-        for hook in [self.keyboard.take(), self.mouse.take()]
-            .into_iter()
-            .flatten()
-        {
+        for hook in [self.keyboard.take(), self.mouse.take()].into_iter().flatten() {
             // SAFETY: made by `hook` and removed once. Fails when Windows has removed it already.
             let _ = unsafe { UnhookWindowsHookEx(hook) };
         }
@@ -178,8 +165,7 @@ fn hook(what: WINDOWS_HOOK_ID, callback: HOOKPROC) -> Option<HHOOK> {
         let program = GetModuleHandleW(None).ok().map(|m| HINSTANCE(m.0));
         SetWindowsHookExW(what, callback, program, 0)
     };
-    made.inspect_err(|e| log::warn!("Windows refused to watch the trigger key: {e}"))
-        .ok()
+    made.inspect_err(|e| log::warn!("Windows refused to watch the trigger key: {e}")).ok()
 }
 
 unsafe extern "system" fn on_key(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
@@ -199,10 +185,7 @@ unsafe extern "system" fn on_key(code: i32, wparam: WPARAM, lparam: LPARAM) -> L
 
 unsafe extern "system" fn on_mouse(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     let message = wparam.0 as u32;
-    let is_button = matches!(
-        message,
-        WM_MBUTTONDOWN | WM_MBUTTONUP | WM_XBUTTONDOWN | WM_XBUTTONUP
-    );
+    let is_button = matches!(message, WM_MBUTTONDOWN | WM_MBUTTONUP | WM_XBUTTONDOWN | WM_XBUTTONUP);
     // Moves come by the hundred per second and go straight through.
     if code == HC_ACTION as i32 && is_button {
         // SAFETY: for this code, Windows passes a pointer that is valid during the call.

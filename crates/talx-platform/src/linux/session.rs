@@ -90,7 +90,10 @@ fn desktop(get: &impl Fn(&str) -> Option<String>) -> (Desktop, Option<String>) {
     let list = get("XDG_CURRENT_DESKTOP").or_else(|| get("XDG_SESSION_DESKTOP")).unwrap_or_default();
     let known = |name: &str| {
         let name = name.to_lowercase();
-        DESKTOPS.iter().find(|(id, ..)| *id == name).map(|(_, title, desktop)| (*desktop, Some(title.to_string())))
+        DESKTOPS
+            .iter()
+            .find(|(id, ..)| *id == name)
+            .map(|(_, title, desktop)| (*desktop, Some(title.to_string())))
     };
     if let Some(found) = list.split(':').find_map(known) {
         return found;
@@ -128,7 +131,11 @@ mod tests {
     fn real_sessions_are_recognised() {
         let cases: &[(&[(&str, &str)], &str, Desktop, bool)] = &[
             (
-                &[("XDG_CURRENT_DESKTOP", "ubuntu:GNOME"), ("WAYLAND_DISPLAY", "wayland-0"), ("DISPLAY", ":0")],
+                &[
+                    ("XDG_CURRENT_DESKTOP", "ubuntu:GNOME"),
+                    ("WAYLAND_DISPLAY", "wayland-0"),
+                    ("DISPLAY", ":0"),
+                ],
                 "GNOME on Wayland",
                 Desktop::Gnome,
                 false,
@@ -139,8 +146,18 @@ mod tests {
                 Desktop::Kde,
                 false,
             ),
-            (&[("SWAYSOCK", "/run/s"), ("WAYLAND_DISPLAY", "wayland-1")], "Sway on Wayland", Desktop::Sway, true),
-            (&[("XDG_CURRENT_DESKTOP", "X-Cinnamon"), ("DISPLAY", ":0")], "Cinnamon on X11", Desktop::Cinnamon, false),
+            (
+                &[("SWAYSOCK", "/run/s"), ("WAYLAND_DISPLAY", "wayland-1")],
+                "Sway on Wayland",
+                Desktop::Sway,
+                true,
+            ),
+            (
+                &[("XDG_CURRENT_DESKTOP", "X-Cinnamon"), ("DISPLAY", ":0")],
+                "Cinnamon on X11",
+                Desktop::Cinnamon,
+                false,
+            ),
             // Budgie names GNOME second, but its compositor is another one.
             (
                 &[("XDG_CURRENT_DESKTOP", "Budgie:GNOME"), ("WAYLAND_DISPLAY", "wayland-0")],

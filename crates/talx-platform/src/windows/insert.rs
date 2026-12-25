@@ -4,7 +4,7 @@ use super::apps::{self, Target};
 use super::keys::{self, HeldPaste};
 use super::window::ClipboardWindow;
 use super::{clipboard, os, rules, uia};
-use crate::paste::{GIVE_UP, HOLD_MODIFIER, Handover, Next, RELEASE_MODIFIERS, Receipts};
+use crate::paste::{Handover, Next, Receipts, GIVE_UP, HOLD_MODIFIER, RELEASE_MODIFIERS};
 use crate::{Insert, Inserted};
 use parking_lot::Mutex;
 use std::time::{Duration, Instant};
@@ -32,8 +32,7 @@ pub fn insert(request: &Insert) -> Inserted {
     *LAST.lock() = None;
     // Everything below has its own limits. This one is for an app or a driver that hangs inside a
     // call to Windows; typing takes less than a millisecond per letter.
-    let longest =
-        GIVE_UP + Duration::from_secs(5) + Duration::from_millis(request.text.len() as u64);
+    let longest = GIVE_UP + Duration::from_secs(5) + Duration::from_millis(request.text.len() as u64);
     let job = request.clone();
     os::within(longest, move || run(&job))
         .unwrap_or_else(|| copied(&request.text, Some(ProblemKind::PasteBlocked)))
@@ -65,9 +64,7 @@ fn run(request: &Insert) -> Inserted {
         Ok(target) => target,
         Err(problem) => return copied(text, Some(problem)),
     };
-    let pasted = (request.method == PasteMethod::Paste)
-        .then(|| paste(request, &target))
-        .flatten();
+    let pasted = (request.method == PasteMethod::Paste).then(|| paste(request, &target)).flatten();
     let done = pasted.unwrap_or_else(|| type_text(text, &target));
     if matches!(done, Inserted::Copied(_)) {
         return done;
@@ -162,11 +159,7 @@ fn type_text(text: &str, target: &Target) -> Inserted {
 }
 
 fn copied(text: &str, problem: Option<ProblemKind>) -> Inserted {
-    let problem = if clipboard::copy(text) {
-        problem
-    } else {
-        Some(ProblemKind::PasteBlocked)
-    };
+    let problem = if clipboard::copy(text) { problem } else { Some(ProblemKind::PasteBlocked) };
     Inserted::Copied(problem)
 }
 
@@ -181,8 +174,5 @@ fn take_back(done: &Inserted, text: &str, target: &Target) -> Option<Last> {
     } else {
         TakeBack::Backspaces(rules::backspaces(text))
     };
-    Some(Last {
-        window: target.window.0 as isize,
-        how,
-    })
+    Some(Last { window: target.window.0 as isize, how })
 }

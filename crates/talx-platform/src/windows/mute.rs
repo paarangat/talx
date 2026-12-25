@@ -1,14 +1,14 @@
 //! Silences the speakers while recording. What we silenced is written down first, so that a crash
 //! cannot leave a computer without sound.
 
-use super::os::{Com, take_com_string, wide};
+use super::os::{take_com_string, wide, Com};
 use std::path::Path;
+use windows::core::{Result, PCWSTR};
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
 use windows::Win32::Media::Audio::{
-    IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator, eMultimedia, eRender,
+    eMultimedia, eRender, IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator,
 };
-use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance};
-use windows::core::{PCWSTR, Result};
+use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_ALL};
 
 /// One device per line.
 const NOTE: &str = "muted-devices.txt";
@@ -16,11 +16,7 @@ const NOTE: &str = "muted-devices.txt";
 pub fn mute_others(mute: bool, data_dir: &Path) {
     let _com = Com::start();
     let note = data_dir.join(NOTE);
-    let result = if mute {
-        silence(&note)
-    } else {
-        bring_back(&note)
-    };
+    let result = if mute { silence(&note) } else { bring_back(&note) };
     if let Err(e) = result {
         log::warn!("The speakers could not be switched: {e}");
     }
@@ -58,10 +54,7 @@ fn bring_back(note: &Path) -> Result<()> {
     };
     let all = devices()?;
     // Headphones that are unplugged stay silent and stay on the list, until they are back.
-    let missing: Vec<String> = ours
-        .into_iter()
-        .filter(|id| unmute(&all, id).is_err())
-        .collect();
+    let missing: Vec<String> = ours.into_iter().filter(|id| unmute(&all, id).is_err()).collect();
     if let Err(e) = write(note, &missing) {
         log::warn!("The list of silenced speakers could not be updated: {e}");
     }
@@ -80,10 +73,7 @@ fn volume(device: &IMMDevice) -> Result<IAudioEndpointVolume> {
 
 fn read(note: &Path) -> Vec<String> {
     let text = std::fs::read_to_string(note).unwrap_or_default();
-    text.lines()
-        .filter(|l| !l.is_empty())
-        .map(str::to_owned)
-        .collect()
+    text.lines().filter(|l| !l.is_empty()).map(str::to_owned).collect()
 }
 
 fn write(note: &Path, devices: &[String]) -> std::io::Result<()> {

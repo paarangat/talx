@@ -7,8 +7,8 @@ use super::{permissions, rules};
 use crate::trigger::{Handle, Raw, Sink, Source, TriggerKey};
 use objc2_core_foundation::{kCFRunLoopCommonModes, CFMachPort, CFRetained, CFRunLoop};
 use objc2_core_graphics::{
-    CGEvent, CGEventField, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement,
-    CGEventTapProxy, CGEventType,
+    CGEvent, CGEventField, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement, CGEventTapProxy,
+    CGEventType,
 };
 use std::ffi::c_void;
 use std::ptr::NonNull;
@@ -50,8 +50,7 @@ impl Listener {
                 }
             }
             // What Talx presses itself, for example to paste.
-            _ if field(CGEventField::EventSourceUnixProcessID) == i64::from(std::process::id()) => {
-            }
+            _ if field(CGEventField::EventSourceUnixProcessID) == i64::from(std::process::id()) => {}
             CGEventType::FlagsChanged => {
                 let key = field(CGEventField::KeyboardEventKeycode);
                 if let Some(raw) = rules::modifier_change(key, CGEvent::flags(Some(event)).0) {
@@ -63,8 +62,7 @@ impl Listener {
                 let button = field(CGEventField::MouseEventButtonNumber);
                 if let Some(key) = rules::mouse_button(button) {
                     let down = kind == CGEventType::OtherMouseDown;
-                    self.sink
-                        .send(if down { Raw::Down(key) } else { Raw::Up(key) });
+                    self.sink.send(if down { Raw::Down(key) } else { Raw::Up(key) });
                 }
             }
             _ => {}
@@ -120,10 +118,7 @@ pub fn trigger_source(sink: Sink) -> Option<Handle> {
     let _ = listener.tap.set(Shared(tap));
     // Dropping this from here on ends the tap, also when the thread does not start.
     let running = Running(listener.clone());
-    std::thread::Builder::new()
-        .name("talx-trigger-tap".into())
-        .spawn(move || listen(&listener))
-        .ok()?;
+    std::thread::Builder::new().name("talx-trigger-tap".into()).spawn(move || listen(&listener)).ok()?;
     Some(Box::new(running))
 }
 

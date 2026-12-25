@@ -83,7 +83,10 @@ mod tests {
             "APPDIR" => Some("/tmp/.mount_talx".into()),
             _ => None,
         };
-        assert_eq!(lasting_path(Path::new("/tmp/.mount_talx/usr/bin/talx"), var), Path::new("/home/sam/Talx.AppImage"));
+        assert_eq!(
+            lasting_path(Path::new("/tmp/.mount_talx/usr/bin/talx"), var),
+            Path::new("/home/sam/Talx.AppImage")
+        );
         // Started from inside another AppImage, a terminal for instance: those variables are not ours.
         assert_eq!(lasting_path(Path::new("/usr/bin/talx"), var), Path::new("/usr/bin/talx"));
     }

@@ -176,7 +176,8 @@ fn parse(path: &Path, text: &str) -> Option<Entry> {
         name: fields.get("Name").filter(|name| !name.is_empty())?.to_string(),
         window_class: fields.get("StartupWMClass").map(|class| class.to_lowercase()),
         // These start other programs, so they say nothing about the app.
-        program: program.filter(|p| !matches!(p.as_str(), "env" | "sh" | "bash" | "flatpak" | "snap" | "python3")),
+        program: program
+            .filter(|p| !matches!(p.as_str(), "env" | "sh" | "bash" | "flatpak" | "snap" | "python3")),
         hidden: on("NoDisplay"),
     })
 }

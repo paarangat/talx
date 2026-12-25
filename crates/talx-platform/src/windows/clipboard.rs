@@ -3,17 +3,15 @@
 use super::os::narrow;
 use super::rules;
 use std::time::{Duration, Instant};
+use windows::core::{w, PCWSTR};
 use windows::Win32::Foundation::{GlobalFree, HANDLE, HGLOBAL, HWND};
 use windows::Win32::System::DataExchange::{
-    CloseClipboard, EmptyClipboard, EnumClipboardFormats, GetClipboardData,
-    GetClipboardFormatNameW, GetClipboardOwner, GetClipboardSequenceNumber,
-    IsClipboardFormatAvailable, OpenClipboard, RegisterClipboardFormatW, SetClipboardData,
+    CloseClipboard, EmptyClipboard, EnumClipboardFormats, GetClipboardData, GetClipboardFormatNameW,
+    GetClipboardOwner, GetClipboardSequenceNumber, IsClipboardFormatAvailable, OpenClipboard,
+    RegisterClipboardFormatW, SetClipboardData,
 };
-use windows::Win32::System::Memory::{
-    GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock,
-};
+use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock, GMEM_MOVEABLE};
 use windows::Win32::UI::WindowsAndMessaging::IsHungAppWindow;
-use windows::core::{PCWSTR, w};
 
 pub const UNICODE_TEXT: u32 = 13;
 /// A bitmap, and a bitmap with transparency. Windows makes each from the other.
@@ -70,12 +68,7 @@ pub fn text() -> Option<String> {
         return None;
     }
     let bytes = read(UNICODE_TEXT, MOST_BYTES)?;
-    let units: Vec<u16> = bytes
-        .as_chunks()
-        .0
-        .iter()
-        .map(|b| u16::from_ne_bytes(*b))
-        .collect();
+    let units: Vec<u16> = bytes.as_chunks().0.iter().map(|b| u16::from_ne_bytes(*b)).collect();
     Some(rules::from_app(&narrow(&units)))
 }
 
@@ -116,10 +109,7 @@ pub fn restore(window: Option<HWND>, old: &Snapshot) -> bool {
 /// Bytes for `UNICODE_TEXT`, including the NUL at the end.
 pub fn text_bytes(text: &str) -> Vec<u8> {
     let text = rules::to_clipboard(text);
-    text.encode_utf16()
-        .chain(Some(0))
-        .flat_map(u16::to_ne_bytes)
-        .collect()
+    text.encode_utf16().chain(Some(0)).flat_map(u16::to_ne_bytes).collect()
 }
 
 /// The last call for text that was announced and never collected.
@@ -149,8 +139,7 @@ pub fn put(format: u32, data: &[u8]) -> bool {
         };
         let into = GlobalLock(block);
         if !into.is_null() {
-            into.cast::<u8>()
-                .copy_from_nonoverlapping(data.as_ptr(), data.len());
+            into.cast::<u8>().copy_from_nonoverlapping(data.as_ptr(), data.len());
             // Reports an error when the count reaches zero, which is what we want.
             let _ = GlobalUnlock(block);
             if SetClipboardData(format, Some(HANDLE(block.0))).is_ok() {
@@ -173,9 +162,7 @@ fn put_back(old: &Snapshot) -> bool {
     }
     // The clipboard history has seen all this before.
     mark_private();
-    old.0
-        .iter()
-        .fold(true, |all, (format, data)| put(*format, data) && all)
+    old.0.iter().fold(true, |all, (format, data)| put(*format, data) && all)
 }
 
 /// Asks clipboard managers, the Windows clipboard history and its cloud copy to look away.

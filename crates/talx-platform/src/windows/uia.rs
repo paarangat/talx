@@ -5,10 +5,9 @@ use super::os::{self, Com};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
-use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
+use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER};
 use windows::Win32::UI::Accessibility::{
-    CUIAutomation8, IUIAutomation2, IUIAutomationElement, IUIAutomationTextPattern,
-    UIA_TextPatternId,
+    CUIAutomation8, IUIAutomation2, IUIAutomationElement, IUIAutomationTextPattern, UIA_TextPatternId,
 };
 
 const PATIENCE: Duration = Duration::from_millis(400);
@@ -40,9 +39,7 @@ pub enum Selection {
 pub fn is_password() -> Answer<bool> {
     ask(|element| {
         // SAFETY: a call on a live interface, on the thread that made it.
-        unsafe { element.CurrentIsPassword() }
-            .ok()
-            .map(|b| b.as_bool())
+        unsafe { element.CurrentIsPassword() }.ok().map(|b| b.as_bool())
     })
 }
 
@@ -60,20 +57,12 @@ pub fn selection() -> Answer<Selection> {
 fn selected_in(element: &IUIAutomationElement) -> Option<String> {
     // SAFETY: calls on live interfaces, on the thread that made them.
     unsafe {
-        let pattern: IUIAutomationTextPattern =
-            element.GetCurrentPatternAs(UIA_TextPatternId).ok()?;
+        let pattern: IUIAutomationTextPattern = element.GetCurrentPatternAs(UIA_TextPatternId).ok()?;
         let ranges = pattern.GetSelection().ok()?;
         let mut parts = Vec::new();
         // More than one range is a column selection.
         for i in 0..ranges.Length().ok()? {
-            parts.push(
-                ranges
-                    .GetElement(i)
-                    .ok()?
-                    .GetText(MOST_TEXT)
-                    .ok()?
-                    .to_string(),
-            );
+            parts.push(ranges.GetElement(i).ok()?.GetText(MOST_TEXT).ok()?.to_string());
         }
         Some(parts.join("\n"))
     }
@@ -104,8 +93,7 @@ fn ask<T: Send + 'static>(
 fn focused() -> Option<IUIAutomationElement> {
     // SAFETY: COM runs on this thread, see `ask`.
     unsafe {
-        let all: IUIAutomation2 =
-            CoCreateInstance(&CUIAutomation8, None, CLSCTX_INPROC_SERVER).ok()?;
+        let all: IUIAutomation2 = CoCreateInstance(&CUIAutomation8, None, CLSCTX_INPROC_SERVER).ok()?;
         // Lets the thread end soon after we have stopped waiting for it.
         let limit = PATIENCE.as_millis() as u32;
         let _ = all.SetConnectionTimeout(limit);

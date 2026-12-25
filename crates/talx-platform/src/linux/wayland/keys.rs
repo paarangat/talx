@@ -17,7 +17,10 @@ pub enum Typer {
     Wtype,
     Dotool,
     /// `socket` is where its background service listens. The first versions worked without one.
-    Ydotool { spelling: Spelling, socket: Option<PathBuf> },
+    Ydotool {
+        spelling: Spelling,
+        socket: Option<PathBuf>,
+    },
 }
 
 /// `ydotool` changed how it wants to hear about keys in version 1. Debian and Ubuntu shipped the
@@ -48,7 +51,8 @@ pub fn usable(session: &Session) -> Vec<Typer> {
         wtype: tools::has("wtype"),
         dotool,
         ydotool: ydotool.then(ydotool_spelling),
-        may_be_keyboard: (dotool || ydotool) && std::fs::OpenOptions::new().write(true).open("/dev/uinput").is_ok(),
+        may_be_keyboard: (dotool || ydotool)
+            && std::fs::OpenOptions::new().write(true).open("/dev/uinput").is_ok(),
         socket: ydotool.then(ydotool_socket).flatten(),
     };
     pick(session.takes_virtual_keyboards(), found)
@@ -68,7 +72,9 @@ fn pick(takes_virtual_keyboards: bool, found: Found) -> Vec<Typer> {
 pub fn press(typers: &[Typer], chord: Chord) -> bool {
     typers.iter().any(|typer| match typer {
         Typer::Wtype => tools::run("wtype", &chord.for_wtype()),
-        Typer::Dotool => tools::feed("dotool", &[], format!("key {}\n", chord.with_plus()).as_bytes(), TIMEOUT),
+        Typer::Dotool => {
+            tools::feed("dotool", &[], format!("key {}\n", chord.with_plus()).as_bytes(), TIMEOUT)
+        }
         Typer::Ydotool { spelling, socket } => {
             let socket = socket.as_ref().map(|socket| format!("YDOTOOL_SOCKET={}", socket.display()));
             let keys = match spelling {
@@ -98,7 +104,11 @@ fn ydotool_spelling() -> Spelling {
 
 fn spelling_in(help: &str) -> Spelling {
     let names = help.contains("separated by plus") || help.contains("<key sequence>");
-    if names && !help.contains("keycode") { Spelling::Names } else { Spelling::Codes }
+    if names && !help.contains("keycode") {
+        Spelling::Names
+    } else {
+        Spelling::Codes
+    }
 }
 
 /// `ydotool` looks in one place only, and services on some systems listen in another.

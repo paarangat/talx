@@ -45,11 +45,8 @@ const TERMINALS: &[(&str, PasteKeys)] = &[
 
 /// A console window belongs to the program running in it (python.exe, node.exe), so the window
 /// class says more than the exe name.
-const TERMINAL_CLASSES: &[&str] = &[
-    "ConsoleWindowClass",
-    "PseudoConsoleWindow",
-    "CASCADIA_HOSTING_WINDOW_CLASS",
-];
+const TERMINAL_CLASSES: &[&str] =
+    &["ConsoleWindowClass", "PseudoConsoleWindow", "CASCADIA_HOSTING_WINDOW_CLASS"];
 
 pub fn paste_keys(exe: &str) -> PasteKeys {
     let found = TERMINALS.iter().find(|(name, _)| *name == exe);
@@ -99,10 +96,7 @@ pub fn is_whole_line_copy(exe: &str, text: &str) -> bool {
         "windsurf.exe",
         "zed.exe",
     ];
-    EDITORS.contains(&exe)
-        && text
-            .strip_suffix('\n')
-            .is_some_and(|line| !line.contains('\n'))
+    EDITORS.contains(&exe) && text.strip_suffix('\n').is_some_and(|line| !line.contains('\n'))
 }
 
 /// Windows that belong to Windows itself and are not apps anybody writes in.
@@ -127,11 +121,7 @@ pub fn is_shell_part(exe: &str, class: &str) -> bool {
 pub fn friendly_name(description: &str, product: &str, exe: &str) -> String {
     for said in [description, product] {
         // "Notepad++ : a free (GNU) source code editor"
-        let said = said
-            .split(" : ")
-            .next()
-            .unwrap_or(said)
-            .trim_matches(['\0', ' ']);
+        let said = said.split(" : ").next().unwrap_or(said).trim_matches(['\0', ' ']);
         let said = said.strip_suffix(".exe").unwrap_or(said);
         match said {
             "" | "Electron" => {}
@@ -141,9 +131,7 @@ pub fn friendly_name(description: &str, product: &str, exe: &str) -> String {
     }
     let stem = exe.strip_suffix(".exe").unwrap_or(exe);
     let mut letters = stem.chars();
-    letters
-        .next()
-        .map_or_else(String::new, |c| c.to_uppercase().chain(letters).collect())
+    letters.next().map_or_else(String::new, |c| c.to_uppercase().chain(letters).collect())
 }
 
 // ───────────────────────────── Text ─────────────────────────────
@@ -220,11 +208,7 @@ pub fn can_keep_format(id: u32, name: &str) -> bool {
         && !(0x200..=0x3ff).contains(&id);
     let by_name = !matches!(
         name,
-        "DataObject"
-            | "Ole Private Data"
-            | "FileContents"
-            | "FileGroupDescriptor"
-            | "FileGroupDescriptorW"
+        "DataObject" | "Ole Private Data" | "FileContents" | "FileGroupDescriptor" | "FileGroupDescriptorW"
     );
     by_id && by_name
 }
@@ -262,10 +246,7 @@ pub fn read_key(vk: u32, scan: u32, down: bool) -> Option<Raw> {
 /// `answers` are the switches in Settings > Privacy > Microphone, from the whole computer down to
 /// "Let desktop apps access your microphone". A missing one is on.
 pub fn microphone(answers: &[Option<String>]) -> MicAccess {
-    let off = answers
-        .iter()
-        .flatten()
-        .any(|a| a.eq_ignore_ascii_case("deny"));
+    let off = answers.iter().flatten().any(|a| a.eq_ignore_ascii_case("deny"));
     if off {
         MicAccess::Denied
     } else {
@@ -319,27 +300,14 @@ mod tests {
 
     #[test]
     fn names_are_what_people_call_the_app() {
+        assert_eq!(friendly_name("Google Chrome", "Google Chrome", "chrome.exe"), "Google Chrome");
         assert_eq!(
-            friendly_name("Google Chrome", "Google Chrome", "chrome.exe"),
-            "Google Chrome"
-        );
-        assert_eq!(
-            friendly_name(
-                "Notepad++ : a free (GNU) source code editor",
-                "",
-                "notepad++.exe"
-            ),
+            friendly_name("Notepad++ : a free (GNU) source code editor", "", "notepad++.exe"),
             "Notepad++"
         );
         assert_eq!(friendly_name("Notepad.exe\0", "", "notepad.exe"), "Notepad");
-        assert_eq!(
-            friendly_name("Windows Explorer", "", "explorer.exe"),
-            "File Explorer"
-        );
-        assert_eq!(
-            friendly_name("Electron", "Obsidian", "obsidian.exe"),
-            "Obsidian"
-        );
+        assert_eq!(friendly_name("Windows Explorer", "", "explorer.exe"), "File Explorer");
+        assert_eq!(friendly_name("Electron", "Obsidian", "obsidian.exe"), "Obsidian");
         assert_eq!(friendly_name("", " ", "épée.exe"), "Épée");
     }
 
@@ -373,12 +341,7 @@ mod tests {
         for id in [TEXT, DIB, FILES] {
             assert!(can_keep_format(id, ""));
         }
-        for name in [
-            "HTML Format",
-            "Rich Text Format",
-            "PNG",
-            "Preferred DropEffect",
-        ] {
+        for name in ["HTML Format", "Rich Text Format", "PNG", "Preferred DropEffect"] {
             assert!(can_keep_format(0xc100, name));
         }
         for id in [1, 2, 3, 7, 9, 14, 0x80, 0x82, 0x8e, 0x200, 0x300] {
@@ -390,17 +353,11 @@ mod tests {
     #[test]
     fn altgr_is_one_key() {
         assert_eq!(read_key(0xa2, 0x21d, true), None);
-        assert_eq!(
-            read_key(0xa5, 0x38, true),
-            Some(Raw::Down(TriggerKey::RightAlt))
-        );
+        assert_eq!(read_key(0xa5, 0x38, true), Some(Raw::Down(TriggerKey::RightAlt)));
         // A real left Ctrl is another key.
         assert_eq!(read_key(0xa2, 0x1d, true), Some(Raw::Other));
         assert_eq!(read_key(0xa2, 0x1d, false), None);
-        assert_eq!(
-            read_key(0xa1, 0x36, false),
-            Some(Raw::Up(TriggerKey::RightShift))
-        );
+        assert_eq!(read_key(0xa1, 0x36, false), Some(Raw::Up(TriggerKey::RightShift)));
         assert_eq!(read_key(u32::from(VK_NOTHING), 0, true), None);
     }
 
@@ -408,20 +365,14 @@ mod tests {
     fn one_switch_is_enough_to_turn_the_microphone_off() {
         let allow = || Some("Allow".to_string());
         assert_eq!(microphone(&[allow(), None, allow()]), MicAccess::Granted);
-        assert_eq!(
-            microphone(&[allow(), allow(), Some("Deny".into())]),
-            MicAccess::Denied
-        );
+        assert_eq!(microphone(&[allow(), allow(), Some("Deny".into())]), MicAccess::Denied);
     }
 
     #[test]
     fn windows_eleven_is_known_by_its_build() {
         assert_eq!(windows_name("Windows 10 Pro", 26_200), "Windows 11");
         assert_eq!(windows_name("Windows 10 Home", 19_045), "Windows 10");
-        assert_eq!(
-            windows_name("Windows Server 2025", 26_100),
-            "Windows Server 2025"
-        );
+        assert_eq!(windows_name("Windows Server 2025", 26_100), "Windows Server 2025");
     }
 
     #[test]
