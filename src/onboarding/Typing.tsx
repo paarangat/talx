@@ -71,13 +71,17 @@ function Mac({ way, typing, choice }: { way: Way; typing: Permissions["typing"];
           <Icon of={CircleAlert} />
           Not allowed yet
         </p>
+        <p className={styles.note}>
+          Is Talx switched on already? After an update macOS wants it once more. Press the button below, then
+          switch it on again.
+        </p>
       </>
     );
   return (
     <Step
       way={way}
       title="Let Talx type for you"
-      lead="macOS asks for this once, so that your words can land where the cursor is."
+      lead="macOS wants your yes for this, so that your words can land where the cursor is."
       action={none ? { label: "Open system settings", run: ask } : { label: "Continue", run: way.next }}
       skip={none ? "your words wait on the clipboard, and you paste them yourself." : undefined}
     >

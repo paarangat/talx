@@ -21,7 +21,11 @@ const FIXES: Partial<Record<ProblemKind, { label: string; run: () => void }>> = 
   keyMissing: page("Add your key", "settings/writing"),
   keyRejected: page("Check your key", "settings/writing"),
   writingModelMissing: page("Set up a writing model", "settings/writing"),
-  pasteBlocked: pane("typing"),
+  // Asking, not only opening: that also clears the switch of an older Talx, which does nothing.
+  pasteBlocked: {
+    label: "Open system settings",
+    run: () => void call("request_permission", { pane: "typing" }),
+  },
   storageFull: page("Open privacy settings", "settings/privacy"),
 };
 

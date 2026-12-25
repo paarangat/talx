@@ -2,6 +2,7 @@ use super::{aside, read_text, write_file, wrong, Answer, App};
 use crate::app::{Talx, MAIN_WINDOW, PLATFORM};
 use crate::session::store_problem;
 use crate::{hotkeys, notes, updates, windows};
+use parking_lot::Mutex;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -83,20 +84,28 @@ fn watch_permissions(app: &AppHandle) {
         return;
     }
     let app = app.clone();
-    let mut known = talx_platform::permissions();
     std::thread::spawn(move || {
         for _ in 0..180 {
             std::thread::sleep(Duration::from_secs(1));
-            let now = talx_platform::permissions();
-            if now != known {
-                let _ = app.emit("permissions", &now);
-                let _ = app.emit("changed", Changed::Permissions);
-                hotkeys::refresh(&app);
-                known = now;
-            }
+            look_at_permissions(&app);
         }
         WATCHING.store(false, Ordering::Release);
     });
+}
+
+/// Tells the windows how the permissions stand if that is news. Also asked when somebody comes back
+/// to Talx, however long they were away. Not for the main thread: it asks the system and may wait.
+pub fn look_at_permissions(app: &AppHandle) {
+    static TOLD: Mutex<Option<Permissions>> = Mutex::new(None);
+    let mut told = TOLD.lock();
+    let now = talx_platform::permissions();
+    if told.as_ref() == Some(&now) {
+        return;
+    }
+    let _ = app.emit("permissions", &now);
+    let _ = app.emit("changed", Changed::Permissions);
+    hotkeys::refresh(app);
+    *told = Some(now);
 }
 
 #[command]
