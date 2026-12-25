@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "pill",
+  "description": "The pill hears about the session. Everything it does goes through Talx's own commands.",
+  "windows": ["pill"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}

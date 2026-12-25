@@ -1,5 +1,6 @@
 import { ChevronLeft } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
+import { platform } from "../lib/platform";
 import { hasNavigated, link } from "../lib/router";
 import { cx } from "./cx";
 import { Icon } from "./Icon";
@@ -18,6 +19,9 @@ export interface PageProps {
   children: ReactNode;
 }
 
+/** On a Mac there is no title bar: the empty top of the page moves the window. */
+const moves = { "data-tauri-drag-region": platform === "macos" || undefined };
+
 /** The frame of every page: title top left, one action top right, the rest scrolls. */
 export function Page({ title, lead, action, back, wide, footer, children }: PageProps) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -30,14 +34,14 @@ export function Page({ title, lead, action, back, wide, footer, children }: Page
   const column = cx(styles.column, wide && styles.wide);
   return (
     <div className={styles.page}>
-      <header className={cx(styles.head, column)}>
+      <header className={cx(styles.head, column)} {...moves}>
         {back && (
           <a className={styles.back} {...link(back.to)}>
             <Icon of={ChevronLeft} />
             {back.label}
           </a>
         )}
-        <div className={styles.title}>
+        <div className={styles.title} {...moves}>
           <h1 ref={heading} tabIndex={-1}>
             {title}
           </h1>

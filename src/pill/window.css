@@ -1,0 +1,4 @@
+/* Only what the pill draws may be seen; the rest of its window is the desktop. */
+html body {
+  background: transparent;
+}

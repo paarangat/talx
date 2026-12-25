@@ -1,0 +1,40 @@
+.box {
+  flex: none;
+  margin-bottom: var(--s5);
+  padding: var(--s4);
+  border-radius: var(--r-pop);
+  background: var(--sheet2);
+  animation: fade var(--mid);
+  --soft: var(--sheet);
+  --quiet-hover: var(--well);
+}
+.box:focus-visible {
+  outline-offset: -2px;
+}
+.working {
+  color: var(--ink2);
+}
+.working::after {
+  content: "…";
+}
+.title {
+  margin-bottom: var(--s2);
+  font-weight: 600;
+}
+.preview {
+  max-height: 20rem;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-top: var(--s3);
+}
+@media (forced-colors: active) {
+  .box {
+    border: 1px solid CanvasText;
+  }
+}

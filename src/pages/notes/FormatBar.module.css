@@ -1,0 +1,30 @@
+.over {
+  z-index: 3;
+}
+.bar {
+  padding: 4px;
+  border-radius: var(--r-pop);
+  background: var(--lift);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--float);
+  animation: fade var(--fast);
+}
+.tools,
+.link {
+  display: flex;
+  align-items: center;
+}
+.link input {
+  width: 14rem;
+  min-height: 2rem;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: none;
+}
+@media (forced-colors: active) {
+  .bar {
+    border: 1px solid ButtonText;
+  }
+}

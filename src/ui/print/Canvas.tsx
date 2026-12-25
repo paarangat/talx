@@ -1,6 +1,6 @@
 import { type CSSProperties, useEffect, useRef } from "react";
-import { onColors } from "./draw";
 import styles from "./Canvas.module.css";
+import { onColors } from "./draw";
 
 interface Props {
   /** Must keep its identity while nothing changed; the canvas is redrawn when it does. */

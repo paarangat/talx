@@ -1,0 +1,38 @@
+.player {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+  gap: var(--s4);
+  align-items: center;
+}
+.go {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--soft);
+  transition:
+    background var(--fast),
+    transform var(--fast) var(--ease);
+}
+.go:hover {
+  background: var(--well);
+}
+.go:active {
+  transform: scale(0.95);
+}
+.trace {
+  border-radius: 6px;
+  cursor: pointer;
+  touch-action: none;
+}
+.time {
+  min-width: 2.25rem;
+  text-align: right;
+  color: var(--ink2);
+}
+@media (forced-colors: active) {
+  .go {
+    border: 1px solid ButtonText;
+  }
+}

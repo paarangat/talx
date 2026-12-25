@@ -1,80 +1,92 @@
 <p align="center">
-  <img src="src-tauri/icons/source-logo.png" alt="Talx Logo" width="120" />
+  <img src="src-tauri/icons/128x128@2x.png" alt="" width="96" />
 </p>
 
 <h1 align="center">Talx</h1>
 
 <p align="center">
-  <strong>Open-source voice-to-text dictation for macOS. Speak anywhere, get polished text.</strong>
+  Hold a key, talk, and clean text appears where your cursor is.<br />
+  Free, open source, and private: your voice stays on your computer.
 </p>
 
 <p align="center">
-  <a href="#features">Features</a> &middot;
-  <a href="#quick-start">Quick Start</a> &middot;
-  <a href="#configuration">Configuration</a> &middot;
-  <a href="#why-free">Why Free?</a> &middot;
-  <a href="#contributing">Contributing</a> &middot;
-  <a href="#roadmap">Roadmap</a>
+  <a href="https://github.com/paarangat/talx/releases/latest">Download</a> &middot;
+  <a href="#what-it-does">What it does</a> &middot;
+  <a href="#talx-and-wispr-flow">Talx and Wispr Flow</a> &middot;
+  <a href="#build-it-yourself">Build it yourself</a> &middot;
+  <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
----
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png" />
+    <img src="docs/images/home-light.png" alt="The Talx window. Each dictation in the list has a small drawing of the voice that spoke it." width="900" />
+  </picture>
+</p>
 
-Talx is a floating dictation widget for macOS. Hold a hotkey, speak, and it transcribes your speech, polishes it with an LLM, and pastes the result into whatever app you're using. You bring your own API keys — nothing is routed through our servers.
+## Get started
 
-## Features
+1. [Download Talx](https://github.com/paarangat/talx/releases/latest) for macOS, Windows or Linux.
+2. Open it. Setup asks for the microphone, downloads a voice model (about 490 MB) and lets you try your first sentence.
+3. Hold the shortcut in any app and talk. Let go, and the text is written.
 
-- **System-wide dictation** — works in any text field, any app
-- **Real-time streaming** — see words appear as you speak (with Soniox)
-- **AI polishing** — removes filler words, fixes grammar, formats text
-- **Two ASR providers** — Groq Whisper (free, batch) or Soniox (paid, streaming)
-- **Two LLM providers** — Groq (free) or OpenAI (paid)
-- **Model selection** — choose specific models per provider
-- **Session history** — transcriptions saved locally in SQLite
-- **Dashboard** — usage stats and recent transcriptions
-- **Configurable hotkey** — default `⌥ Space`, customizable in settings
+There is no account, no word limit and no subscription.
 
-## How it works
+## What it does
 
-```
-[You speak] → [ASR: Groq or Soniox] → [Raw transcript] → [LLM: Groq or OpenAI] → [Polished text] → [Pasted into active app]
-     ↑                                                                                                          ↓
-  Hold ⌥Space                                                                                           Release ⌥Space
-```
+**It keeps what you say.** Sound is saved to disk while you talk. If the app crashes, the network drops or the text has nowhere to go, the recording is on Home, ready to try again.
 
-1. **Hold** the hotkey (default: `⌥ Space`)
-2. **Speak** — the floating widget shows your transcript
-3. **Release** — the LLM cleans up the transcript
-4. **Done** — polished text is auto-pasted into the active app
+**It shows what it changed.** Talx takes out "um", repeated words and false starts, and adds punctuation. Every change is marked in the text with a reason. Click one to put the original back, or turn cleanup off and get exactly what you said.
 
-Changed your mind? Press the hotkey again (or `Esc` while the widget has focus) while it's still transcribing or polishing — the dictation is dropped, nothing is pasted and nothing is saved to history.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/changes-dark.png" />
+    <img src="docs/images/changes-light.png" alt="One dictation with its changes marked: removed words are struck through, and each mark says why." width="900" />
+  </picture>
+</p>
 
-## Tech stack
+**It works offline.** The voice model runs on your computer. Parakeet covers English and 24 other European languages. Nemotron adds Hindi and more, and Whisper covers about 100 languages.
 
-| Layer | Technology |
-|-------|-----------|
-| Desktop framework | [Tauri v2](https://v2.tauri.app/) |
-| Frontend | React + TypeScript + Vite |
-| Transcription (free) | [Groq Whisper](https://console.groq.com/) |
-| Transcription (streaming) | [Soniox API](https://soniox.com/) |
-| LLM polishing (free) | [Groq LLM](https://console.groq.com/) |
-| LLM polishing (paid) | [OpenAI API](https://platform.openai.com/) |
-| Backend | Rust |
+**It takes notes.** Talk into a note, or type. Notes are plain Markdown that you can export at any time.
 
-## Prerequisites
+**It learns your words.** Correct a name once and Talx offers to remember it. Snippets turn a short phrase into a longer text. Styles set a different tone for mail, chat and code.
 
-- macOS
-- [Rust](https://rustup.rs/)
-- [Node.js](https://nodejs.org/) 18+ and [pnpm](https://pnpm.io/)
-- At least one set of API keys:
-  - **Free**: [Groq API key](https://console.groq.com/) — handles both ASR and LLM
-  - **Streaming**: [Soniox API key](https://console.soniox.com/) — real-time transcription
-  - **Paid LLM**: [OpenAI API key](https://platform.openai.com/) — alternative polishing
+**It changes text by voice.** Select some text, hold the command shortcut and say what you want: "make this shorter", "translate to German".
 
-```bash
-xcode-select --install  # if you don't have Xcode CLI tools
-```
+**It works for more people.** Everything can be done from the keyboard and with a screen reader. You choose the text size, a font made for low vision, how long a pause may be, and whether you hold the key or press it once.
 
-## Quick start
+**Your voice has a shape.** Each dictation is drawn from your real voice levels. A page of them is a quiet record of what you said. There are no points and no leaderboards.
+
+## Bring your own model, if you like
+
+Talx needs no key. If you want a cloud voice model or a writing model that polishes the text, add your own key for the provider you choose. Your key is kept in the system keychain, and Talx talks to that provider directly. A writing model can also run on your own computer through Ollama or any server that speaks the OpenAI format.
+
+## Talx and Wispr Flow
+
+Wispr Flow is good, and Talx owes it a lot. This is where they differ. The Wispr facts are from its own [pricing page](https://wisprflow.ai/pricing) and [help centre](https://docs.wisprflow.ai), read on 24 December 2026.
+
+| | Talx | Wispr Flow |
+|---|---|---|
+| Price | Free | Free with a weekly limit, or $15 a month |
+| Words per week | No limit | 5,000 on desktop before you pay |
+| Account | None | Required |
+| Works offline | Yes | No |
+| Where your voice goes | Nowhere, unless you add a provider | Wispr's servers |
+| Longest dictation | No fixed limit | 20 minutes on desktop |
+| See and undo each change | Yes, one by one | Undo for the whole edit |
+| Source code | Open, MIT | Closed |
+| Phones | Not yet | iPhone and Android |
+| Meeting notes and team features | No | Yes |
+
+## Privacy
+
+- Audio, text, notes and settings are files on your computer. You decide how long audio is kept, down to not at all.
+- Talx collects no usage data.
+- The network is used to download the model you pick, to check for updates (you can turn this off), and to reach a provider you set up yourself.
+
+## Build it yourself
+
+You need [Rust](https://rustup.rs), [Node.js 24](https://nodejs.org), [pnpm](https://pnpm.io) and the [Tauri system packages](https://v2.tauri.app/start/prerequisites/). CMake and a C++ compiler are needed for the speech engine.
 
 ```bash
 git clone https://github.com/paarangat/talx.git
@@ -83,84 +95,10 @@ pnpm install
 pnpm tauri dev
 ```
 
-On first launch, open settings to enter your API keys. They're stored in a local SQLite database.
+To work on the interface only, run `pnpm dev` and open the address it prints. It uses made-up data and needs no Rust.
 
-## Configuration
+[ARCHITECTURE.md](ARCHITECTURE.md) explains how the parts fit together. [CONTRIBUTING.md](CONTRIBUTING.md) lists the checks to run before a pull request.
 
-All settings are configurable through the settings UI:
+## Licence
 
-| Setting | Default | Description |
-|---------|---------|-------------|
-| Hotkey | `⌥ Space` | Hold to record, release to process |
-| ASR provider | Groq | Groq (batch) or Soniox (streaming) |
-| LLM provider | Groq | Groq or OpenAI |
-| ASR/LLM model | Provider default | Selectable per provider |
-| Auto-paste | On | Paste polished text into active app |
-
-## Project structure
-
-```
-talx/
-├── src/                          # React frontend
-│   ├── App.tsx                   # Root component, window routing via query params
-│   ├── Dashboard.tsx             # Dashboard view
-│   ├── Settings.tsx              # Settings with tab navigation
-│   ├── components/
-│   │   ├── Widget.tsx            # Floating widget (idle/recording/polishing/success)
-│   │   ├── dashboard/            # Stats, provider status, recent transcriptions
-│   │   └── settings/             # General, API keys, appearance, about tabs
-│   ├── hooks/                    # useDrag, useSessionStore
-│   ├── stores/                   # Session stats (words, duration, count)
-│   └── styles/                   # CSS tokens, animations
-├── src-tauri/                    # Rust backend
-│   ├── src/
-│   │   ├── lib.rs                # Tauri commands, app state, hotkeys
-│   │   ├── audio.rs              # cpal-based microphone capture
-│   │   ├── db.rs                 # SQLite (transcriptions + settings)
-│   │   ├── asr/                  # Groq Whisper, Soniox WebSocket
-│   │   └── llm/                  # Groq LLM, OpenAI
-│   └── tauri.conf.json
-└── docs/                         # Architecture, design system, contributing guide
-```
-
-## Roadmap
-
-- [x] Core dictation pipeline (record → transcribe → polish → paste)
-- [x] Settings UI with API key management
-- [x] Session history in SQLite
-- [x] Dashboard with usage stats and recent transcriptions
-- [x] Model selection per provider
-- [ ] Voice activity detection
-- [ ] Windows and Linux support
-
-## Why free?
-
-Talx uses Groq's free API tier for both transcription and LLM polishing. Here's how that compares to Wispr Flow, the leading commercial alternative:
-
-| | Wispr Flow Free | Wispr Flow Pro | Talx (Groq free tier) |
-|---|---|---|---|
-| **Cost** | $0 | $12–15/mo | $0 |
-| **Daily word budget** | ~285 words (2K/week) | Unlimited | ~72,000 words (8 hrs audio) |
-| **Weekly words** | 2,000 | Unlimited | ~504,000 |
-| **Streaming transcription** | Yes | Yes | Batch only (streaming via Soniox, paid) |
-| **AI polishing** | Pro only | Yes | Yes |
-| **Open source** | No | No | Yes |
-
-Groq's free tier provides 8 hours of audio transcription per day (28,800 seconds) and 1,000 LLM polishing calls — roughly **250x the capacity** of Wispr Flow's free plan. The only trade-off is per-minute rate limits (20 STT requests/min) which don't affect normal dictation.
-
-## Why I built this
-
-I was using [Wispr Flow](https://wisprflow.com/) pretty much every day for dictation — it genuinely made my workflow faster, and I got hooked while on their free Pro trial. Once the trial ended, I was down to 2,000 words per week on the free tier, which if you actually use dictation daily, is nothing.
-
-So I built an alternative that technically has no limit for an individual user. Groq's free API tier gives you up to 8 hours of audio transcription per day — roughly 250x what Wispr Flow offers for free. Same idea: speak, get polished text, paste it wherever your cursor is. No subscription required.
-
-## Security
-
-- API keys stored locally in SQLite on your machine
-- Audio sent directly to the ASR provider you choose
-- Transcripts stored locally only
-- No telemetry, no analytics
-
-## License
-
-[MIT](LICENSE)
+[MIT](LICENSE). Talx stands on the work of others, above all [Handy](https://github.com/cjpais/Handy) and [transcribe.cpp](https://crates.io/crates/transcribe-cpp). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

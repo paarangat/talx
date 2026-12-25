@@ -77,7 +77,13 @@ pub struct Handover {
 impl Handover {
     /// Call right before the text is offered, so that no report comes too early.
     pub fn new(receipts: Receipts) -> Self {
-        Self { receipts, sent_at: None, failed: false, last_collected: None, replaced: false }
+        Self {
+            receipts,
+            sent_at: None,
+            failed: false,
+            last_collected: None,
+            replaced: false,
+        }
     }
 
     /// Call immediately *before* sending the shortcut: a quick app may collect the text while the
@@ -86,7 +92,8 @@ impl Handover {
         self.sent_at = Some(now);
     }
 
-    /// The system refused the shortcut, so no app is going to collect anything.
+    /// The system refused the shortcut, or there is nothing to paste into, so no app is going to
+    /// collect the text. If one did after all, that counts.
     pub fn shortcut_failed(&mut self) {
         self.failed = true;
     }
@@ -113,7 +120,7 @@ impl Handover {
         if self.replaced {
             return Next::HandsOff;
         }
-        if self.failed {
+        if self.failed && self.last_collected.is_none() {
             return Next::KeepText;
         }
         let Some(sent_at) = self.sent_at else {
@@ -189,6 +196,14 @@ mod tests {
     }
 
     #[test]
+    fn a_text_that_arrived_anyway_counts() {
+        let (mut h, t) = sent(Receipts::Reported);
+        h.shortcut_failed();
+        h.collected(t);
+        assert_eq!(h.next(t + QUIET), Next::Restore);
+    }
+
+    #[test]
     fn what_the_user_copied_wins_over_everything() {
         let (mut h, t) = sent(Receipts::Reported);
         h.collected(t);
@@ -207,7 +222,10 @@ mod tests {
     #[test]
     fn waits_while_the_user_still_holds_keys() {
         let h = Handover::new(Receipts::Reported);
-        assert!(matches!(h.next(Instant::now() + 60 * GIVE_UP), Next::Wait(_)));
+        assert!(matches!(
+            h.next(Instant::now() + 60 * GIVE_UP),
+            Next::Wait(_)
+        ));
     }
 
     #[test]
@@ -217,3 +235,8 @@ mod tests {
         assert_eq!(h.next(t), Next::Wait(QUIET));
     }
 }
+
+// The macOS rules that need no Mac are tested on every system.
+#[cfg(all(test, not(target_os = "macos")))]
+#[path = "macos/rules.rs"]
+mod macos_rules;

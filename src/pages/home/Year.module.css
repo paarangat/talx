@@ -1,0 +1,10 @@
+.year {
+  height: clamp(20rem, calc(100dvh - 14rem), 28.5rem);
+  margin-top: var(--s2);
+  font-size: var(--t-small);
+  border-radius: var(--r-ctl);
+}
+.all {
+  margin-top: var(--s4);
+  color: var(--ink2);
+}

@@ -1,0 +1,116 @@
+.whole {
+  height: 100%;
+}
+.add {
+  margin-top: var(--s2);
+}
+.adding {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 4px 2px 12px;
+}
+.detail > h2 {
+  font-size: var(--t-read);
+  font-weight: 500;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.detail > h2 + p {
+  margin-top: var(--s1);
+}
+.name {
+  max-width: 20rem;
+  margin-bottom: var(--s5);
+}
+.apps,
+.apps > ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.apps {
+  margin-top: var(--s2);
+}
+.app {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding-left: 12px;
+  border-radius: var(--r-full);
+  background: var(--sheet2);
+}
+.app > button {
+  --btn-h: 1.75rem;
+  width: 1.75rem;
+  border-radius: var(--r-full);
+  color: var(--ink2);
+}
+.strength {
+  margin-top: 20px;
+}
+/* Two lines are always kept free, so that nothing below jumps between Light and Medium. */
+.says {
+  min-height: 3em;
+  margin-top: var(--s3);
+  color: var(--ink2);
+}
+.note {
+  margin-top: var(--s1);
+  color: var(--ink);
+}
+.sample {
+  margin-top: var(--s5);
+}
+.sampleHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s4);
+  margin-bottom: 6px;
+  font-size: var(--t-small);
+}
+.result {
+  /* Room for four lines, so that a longer answer does not push the switches away. */
+  min-height: 6.4em;
+  font-size: var(--t-read);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  transition: opacity var(--mid) 150ms;
+}
+.result[data-old] {
+  opacity: 0.45;
+}
+.sample:has(textarea) .result {
+  margin-top: var(--s3);
+}
+.instructions {
+  margin-block: var(--s5);
+}
+
+@media (max-width: 640px), (max-height: 420px) {
+  .whole {
+    height: auto;
+  }
+  /* Side by side, a handful of styles fits without a list that scrolls inside the page. */
+  .whole nav {
+    max-height: none;
+  }
+  .whole nav > ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+  }
+  .add {
+    margin-top: 0;
+  }
+  .add:has(form) {
+    grid-column: 1 / -1;
+  }
+}
+@media (forced-colors: active) {
+  .app {
+    border: 1px solid CanvasText;
+  }
+}

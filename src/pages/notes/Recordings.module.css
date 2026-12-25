@@ -1,0 +1,48 @@
+.all {
+  margin-top: var(--s6);
+}
+.all h2 {
+  margin-bottom: var(--s3);
+  font-weight: 600;
+}
+.one + .one {
+  margin-top: var(--s4);
+}
+.about {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  color: var(--ink2);
+  font-size: var(--t-small);
+}
+/* In line with the print, past the play button. */
+.beside {
+  padding-left: calc(2.75rem + var(--s4));
+}
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 1.75rem;
+  padding: 0 8px;
+  border-radius: var(--r-ctl);
+  transition: background var(--fast);
+}
+.more:hover {
+  background: var(--sheet2);
+  color: var(--ink);
+}
+.more svg {
+  transition: rotate var(--mid) var(--ease);
+}
+.more[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+.words {
+  margin-block: var(--s1) var(--s2);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.words button {
+  margin: var(--s1) 0 0 -10px;
+}
