@@ -169,6 +169,9 @@ impl Desk {
         let written = std::mem::take(&mut *take.written.lock());
         let whole = text::join(&written.pieces);
         if whole.cleaned.text.trim().is_empty() {
+            if !written.acted && take.had_sound() {
+                return Err(no_words().into());
+            }
             let kind = if written.acted { EndKind::Written } else { EndKind::NothingHeard };
             return Ok(End { kind, app_name: written.app_name, problem: written.problem, ..End::default() });
         }
@@ -264,7 +267,7 @@ impl Desk {
     async fn edit(&self, take: &Take, words: Transcript) -> Result<End, Stop> {
         let Some(selected) = take.selection().await else { return Err(nothing_selected().into()) };
         if words.text.trim().is_empty() {
-            return Ok(End::default());
+            return if take.had_sound() { Err(no_words().into()) } else { Ok(End::default()) };
         }
         {
             // From here on the row can be tried again, also after a restart.
@@ -621,7 +624,7 @@ impl Desk {
         match end {
             Some(End { kind: EndKind::Written | EndKind::Copied, .. }) => Ok(take.row.lock().clone()),
             Some(End { problem: Some(problem), .. }) => Err(problem.clone()),
-            _ => Err(problem(ProblemKind::Unknown, "Talx heard no words in this recording.")),
+            _ => Err(no_words()),
         }
     }
 
@@ -688,6 +691,10 @@ pub fn nothing_selected() -> Problem {
         ProblemKind::NothingSelected,
         "No text is selected. Select some text first, then say what to change.",
     )
+}
+
+fn no_words() -> Problem {
+    problem(ProblemKind::Unknown, "Talx heard no words, but it kept the recording.")
 }
 
 /// A fault of ours. The recording is on disk by then.
