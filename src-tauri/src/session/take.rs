@@ -137,6 +137,12 @@ impl Take {
         self.saved.load(Ordering::Acquire)
     }
 
+    /// Not silence, so somebody may have talked even when the voice model found no words. Such a
+    /// recording is kept. Practice keeps nothing.
+    pub fn had_sound(&self) -> bool {
+        self.mode != SessionMode::Practice && had_sound(&self.row.lock().dictation.levels)
+    }
+
     pub fn add_piece(&self, words: Transcript) {
         self.waiting.lock().push_back(words);
     }
@@ -173,6 +179,14 @@ impl Take {
         let text = wait.await.ok()?.ok()?.clone();
         text.flatten()
     }
+}
+
+/// Two seconds in all as loud as a quiet voice. A click or a cough is shorter.
+fn had_sound(levels: &[u8]) -> bool {
+    /// About -42 dB; a quiet room is around -60.
+    const VOICE: u8 = 90;
+    const ENOUGH: usize = 2 * 20;
+    levels.iter().filter(|&&level| level >= VOICE).count() >= ENOUGH
 }
 
 /// The row as it looks before a word is known.
@@ -222,5 +236,19 @@ pub fn plain_style() -> Style {
         drop_final_stop: false,
         lower_case: false,
         press_enter: false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::had_sound;
+
+    #[test]
+    fn a_recording_with_a_voice_in_it_is_not_taken_for_silence() {
+        let (quiet, voice) = ([30u8; 200], [140u8; 20]);
+        assert!(!had_sound(&[]));
+        assert!(!had_sound(&quiet), "ten seconds of a quiet room");
+        assert!(!had_sound(&[&quiet[..], &voice].concat()), "a cough");
+        assert!(had_sound(&[&voice[..], &quiet, &voice].concat()), "words with a pause between them");
     }
 }
