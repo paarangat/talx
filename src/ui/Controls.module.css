@@ -1,0 +1,203 @@
+.switch {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border-radius: var(--r-full);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  transition:
+    background var(--mid) var(--ease),
+    box-shadow var(--mid);
+}
+.thumb {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--edge);
+  transition:
+    transform var(--mid) var(--ease),
+    width var(--fast),
+    background var(--mid);
+}
+.switch[data-state="checked"] {
+  background: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.thumb[data-state="checked"] {
+  transform: translateX(18px);
+  background: var(--sheet);
+}
+.switch:active .thumb {
+  width: 19px;
+}
+.switch:active .thumb[data-state="checked"] {
+  transform: translateX(15px);
+}
+.switch[disabled],
+.select[disabled],
+.segmented[data-disabled],
+.slider[data-disabled] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--h-ctl);
+  max-width: min(100%, 16rem);
+  padding: 0 11px 0 14px;
+  border-radius: var(--r-ctl);
+  background: var(--soft);
+  font-weight: 500;
+  transition: background var(--fast);
+}
+.select:hover,
+.select[data-state="open"] {
+  background: var(--well);
+}
+.chosen {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.options {
+  z-index: 40;
+  min-width: max(var(--radix-select-trigger-width), 12rem);
+  max-width: min(24rem, calc(100vw - 16px));
+  max-height: var(--radix-select-content-available-height);
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--lift);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--float);
+  overflow: hidden;
+  animation: rise var(--mid) var(--ease);
+}
+.option {
+  position: relative;
+  padding: 6px 36px 6px 10px;
+  border-radius: 7px;
+}
+.option[data-highlighted] {
+  background: var(--sheet2);
+  outline: none;
+}
+.optionHint {
+  display: block;
+  font-size: var(--t-small);
+  color: var(--ink2);
+}
+.tick {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+}
+
+/* The thumb slides: --n choices, --i the chosen one. */
+.segmented {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--sheet2);
+}
+.segmented::before {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc((100% - 6px) / var(--n));
+  border-radius: var(--r-ctl);
+  background: var(--lift);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  transform: translateX(calc(100% * var(--i)));
+  transition: transform 200ms var(--ease);
+}
+.segmented[data-none]::before {
+  display: none;
+}
+.segment {
+  position: relative;
+  min-height: 1.75rem;
+  padding: 0 16px;
+  border-radius: var(--r-ctl);
+  text-align: center;
+  font-weight: 500;
+  color: var(--ink2);
+  transition: color var(--fast);
+}
+.segment:hover,
+.segment[data-state="checked"] {
+  color: var(--ink);
+}
+.big {
+  display: grid;
+}
+.big .segment {
+  min-height: 2.5rem;
+  padding-inline: 6px;
+}
+
+.slider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 11rem;
+  max-width: 100%;
+  height: var(--h-ctl);
+  touch-action: none;
+}
+.track {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  border-radius: var(--r-full);
+  background: var(--edge);
+}
+.range {
+  position: absolute;
+  height: 100%;
+  border-radius: var(--r-full);
+  background: var(--ink);
+}
+.knob {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--lift);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+@media (forced-colors: active) {
+  .switch,
+  .thumb,
+  .segmented,
+  .knob {
+    border: 1px solid ButtonText;
+  }
+  .switch[data-state="checked"],
+  .segment[data-state="checked"],
+  .range {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .thumb[data-state="checked"] {
+    forced-color-adjust: none;
+    background: HighlightText;
+  }
+  .select {
+    border: 1px solid ButtonText;
+  }
+  .option[data-highlighted] {
+    outline: 2px solid Highlight;
+  }
+}

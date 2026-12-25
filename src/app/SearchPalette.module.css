@@ -1,0 +1,118 @@
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  padding: 88px 24px 24px;
+  background: var(--veil);
+  animation: fade var(--fast);
+}
+.palette {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, auto) auto;
+  width: 35rem;
+  max-width: 100%;
+  max-height: calc(100vh - 112px);
+  border-radius: var(--r-pop);
+  background: var(--lift);
+  box-shadow: var(--modal);
+  overflow: hidden;
+  animation: rise var(--slow) var(--ease);
+}
+.field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 3.5rem;
+  padding: 0 20px;
+}
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--t-lead);
+  outline: none;
+}
+.list {
+  padding: 0 8px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.list:not(:empty) {
+  padding-bottom: 10px;
+}
+.group {
+  padding: 10px 12px 4px;
+  font-size: var(--t-small);
+  color: var(--ink2);
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 2.5rem;
+  padding: 0 12px;
+  border-radius: var(--r-ctl);
+}
+.option[aria-selected="true"] {
+  background: var(--sheet2);
+}
+.option svg {
+  flex: none;
+  color: var(--ink2);
+}
+.option span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.option small {
+  font-size: var(--t-small);
+  color: var(--ink2);
+  white-space: nowrap;
+}
+.option mark {
+  background: none;
+  color: inherit;
+  font-weight: 700;
+}
+.nothing {
+  padding: 4px 20px 20px;
+  color: var(--ink2);
+}
+
+@media (max-width: 640px) {
+  .veil {
+    padding: 16px;
+  }
+  .palette {
+    max-height: calc(100vh - 32px);
+  }
+  /* The date goes under the words, which need the width. */
+  .option:has(small) {
+    flex-wrap: wrap;
+    gap: 0 12px;
+    padding-block: 8px;
+  }
+  .option span {
+    flex-basis: calc(100% - 40px);
+  }
+}
+@media (forced-colors: active) {
+  .palette {
+    border: 1px solid CanvasText;
+  }
+  .option[aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

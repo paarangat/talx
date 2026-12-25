@@ -45,6 +45,9 @@
   background: var(--dye);
   color: var(--on-dye);
 }
+.dye svg {
+  fill: currentColor;
+}
 .quiet {
   background: none;
   padding: 0 10px;
@@ -76,16 +79,16 @@
     opacity var(--fast),
     transform var(--mid) var(--ease);
 }
-.copy > span + span {
+.copy > span:last-child {
   position: absolute;
   opacity: 0;
   transform: translateY(5px);
 }
-.done > span {
+.done > span:first-child {
   opacity: 0;
   transform: translateY(-5px);
 }
-.done > span + span {
+.done > span:last-child {
   opacity: 1;
   transform: none;
 }

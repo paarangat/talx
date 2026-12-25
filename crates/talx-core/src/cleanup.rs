@@ -45,6 +45,6 @@ pub fn with_model_answer(_heard: &str, _rules: &Cleaned, _answer: &str, _cx: &Co
 }
 
 /// Number of words, counting CJK and Thai text sensibly.
-pub fn count_words(_text: &str) -> u32 {
-    todo!()
+pub fn count_words(text: &str) -> u32 {
+    crate::text::count_words(text)
 }

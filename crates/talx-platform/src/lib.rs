@@ -16,6 +16,11 @@ mod system;
 #[path = "linux/mod.rs"]
 mod system;
 
+/// The decisions of the Windows version need no Windows, so they are tested everywhere.
+#[cfg(all(test, not(windows)))]
+#[path = "windows/rules.rs"]
+mod windows_rules;
+
 pub mod paste;
 pub mod trigger;
 

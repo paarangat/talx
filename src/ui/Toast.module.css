@@ -1,0 +1,63 @@
+.stack {
+  position: fixed;
+  z-index: 30;
+  bottom: 28px;
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  pointer-events: none;
+}
+.stack > div {
+  display: grid;
+  justify-items: center;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 2.5rem;
+  margin-top: 8px;
+  padding: 4px 18px 4px 14px;
+  border-radius: 1.25rem;
+  background: var(--ink);
+  color: var(--sheet);
+  font-weight: 500;
+  box-shadow: var(--float);
+  pointer-events: auto;
+  animation: rise var(--slow) var(--ease);
+}
+.toast:has(button) {
+  padding-right: 6px;
+}
+.toast :focus-visible {
+  outline-color: var(--sheet);
+  outline-offset: -2px;
+}
+.action {
+  min-height: 1.75rem;
+  margin-left: 6px;
+  padding: 0 10px;
+  border-radius: var(--r-full);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+.close {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+}
+.action:hover,
+.close:hover {
+  background: rgb(128 128 128 / 0.35);
+}
+@media (forced-colors: active) {
+  .toast {
+    border: 1px solid CanvasText;
+  }
+}

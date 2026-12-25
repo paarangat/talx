@@ -1,7 +1,33 @@
 //! SQLite storage. One file, `talx.db`, in the app's data folder. Cloning is cheap.
 
-use crate::*;
-use std::path::Path;
+mod csv;
+mod damaged;
+mod dictations;
+mod legacy;
+mod notes;
+mod schema;
+mod search;
+mod settings;
+mod snippets;
+mod styles;
+mod totals;
+mod transfer;
+mod words;
+
+#[cfg(test)]
+mod tests;
+
+use crate::ProviderId;
+use parking_lot::{Mutex, MutexGuard};
+use rusqlite::{Connection, OptionalExtension};
+use serde::{de::DeserializeOwned, Serialize};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+pub(crate) const FILE: &str = "talx.db";
+
+/// How long a deleted entry can be brought back.
+pub const UNDO_WINDOW_MS: i64 = 10 * 60 * 1000;
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
@@ -21,97 +47,118 @@ pub type Result<T> = std::result::Result<T, StoreError>;
 
 /// API keys found in plain text by a version before 1.0. The caller moves them to the keychain
 /// and then calls [`Store::forget_old_keys`].
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct OldKey {
     pub provider: ProviderId,
     pub key: String,
 }
 
+/// By hand, so that a key never reaches a log through `{:?}`.
+impl std::fmt::Debug for OldKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OldKey").field("provider", &self.provider).finish_non_exhaustive()
+    }
+}
+
 #[derive(Clone)]
 pub struct Store {
-    // Owner: core. Replace with Arc<Mutex<Connection>>.
-    _p: std::sync::Arc<()>,
+    conn: Arc<Mutex<Connection>>,
+    /// `None` for a store in memory.
+    dir: Option<PathBuf>,
 }
 
 impl Store {
     /// Opens or creates `dir/talx.db`, brings an older database up to date without losing
-    /// anything, and creates the built-in styles.
-    pub fn open(_dir: &Path) -> Result<Self> { todo!() }
-    pub fn open_in_memory() -> Result<Self> { todo!() }
+    /// anything, and creates the built-in styles. A damaged file is moved aside, whatever can
+    /// still be read is carried over, and [`Store::meta`] `"damaged"` names the old file.
+    pub fn open(dir: &Path) -> Result<Self> {
+        std::fs::create_dir_all(dir)?;
+        let path = dir.join(FILE);
+        let conn = match Self::try_open(&path, dir) {
+            Err(e) if damaged::is_damage(&e) => damaged::start_again(&path, |p| Self::try_open(p, dir))?,
+            other => other?,
+        };
+        Ok(Self { conn: Arc::new(Mutex::new(conn)), dir: Some(dir.to_path_buf()) })
+    }
 
-    pub fn old_keys(&self) -> Result<Vec<OldKey>> { todo!() }
-    pub fn forget_old_keys(&self) -> Result<()> { todo!() }
+    pub fn open_in_memory() -> Result<Self> {
+        let mut conn = Connection::open_in_memory()?;
+        prepare(&conn)?;
+        schema::bring_up_to_date(&mut conn)?;
+        Ok(Self { conn: Arc::new(Mutex::new(conn)), dir: None })
+    }
 
-    // Settings. Unknown or broken fields fall back to their default one by one.
-    pub fn settings(&self) -> Settings { todo!() }
-    pub fn save_settings(&self, _s: &Settings) -> Result<()> { todo!() }
+    fn try_open(path: &Path, dir: &Path) -> Result<Connection> {
+        let mut conn = Connection::open(path)?;
+        prepare(&conn)?;
+        damaged::probe(&conn)?;
+        if legacy::is_old(&conn)? {
+            legacy::back_up(&conn, dir)?;
+        }
+        schema::bring_up_to_date(&mut conn)?;
+        Ok(conn)
+    }
+
+    fn lock(&self) -> MutexGuard<'_, Connection> {
+        self.conn.lock()
+    }
+
     /// Small values that are not settings: window position, "last version seen".
-    pub fn meta(&self, _key: &str) -> Option<String> { todo!() }
-    pub fn set_meta(&self, _key: &str, _value: &str) -> Result<()> { todo!() }
+    pub fn meta(&self, key: &str) -> Option<String> {
+        read_kv(&self.lock(), &format!("meta:{key}")).ok().flatten()
+    }
 
-    // Dictations. The detail carries marks and changes; the list does not need them.
-    /// Inserts or replaces.
-    pub fn put_dictation(&self, _d: &DictationDetail) -> Result<()> { todo!() }
-    pub fn dictation(&self, _id: &str) -> Result<DictationDetail> { todo!() }
-    pub fn dictations(&self, _q: &DictationQuery) -> Result<Vec<Dictation>> { todo!() }
-    pub fn last_dictation(&self) -> Result<Option<Dictation>> { todo!() }
-    /// Rows left `Pending` by a crash.
-    pub fn pending_dictations(&self) -> Result<Vec<Dictation>> { todo!() }
-    pub fn put_back(&self, _id: &str, _change_id: u32) -> Result<DictationDetail> { todo!() }
-    /// A hand edit. Marks are worked out again; a one-word swap is reported by
-    /// [`Store::suggest_word`].
-    pub fn set_dictation_text(&self, _id: &str, _text: &str) -> Result<DictationDetail> { todo!() }
-    /// Hidden at once, erased with their audio by the next [`Store::sweep`] after ten minutes.
-    pub fn delete_dictations(&self, _ids: &[String]) -> Result<()> { todo!() }
-    pub fn restore_dictations(&self, _ids: &[String]) -> Result<()> { todo!() }
-    pub fn clear_history(&self) -> Result<()> { todo!() }
-    pub fn set_has_audio(&self, _id: &str, _has: bool) -> Result<()> { todo!() }
-    /// Applies retention. Returns ids whose audio file the caller must delete. Daily totals
-    /// survive, so the year view and streak do not shrink.
-    pub fn sweep(&self, _privacy: &PrivacySettings, _now_ms: i64) -> Result<Vec<String>> { todo!() }
-    pub fn stats(&self, _typing_wpm: u32) -> Result<Stats> { todo!() }
-    /// Local dates, inclusive, oldest first, only days with words.
-    pub fn days(&self, _from: &str, _to: &str) -> Result<Vec<DayTotal>> { todo!() }
+    pub fn set_meta(&self, key: &str, value: &str) -> Result<()> {
+        write_kv(&self.lock(), &format!("meta:{key}"), value)
+    }
+}
 
-    // Notes.
-    pub fn notes(&self, _text: &str) -> Result<Vec<NoteSummary>> { todo!() }
-    pub fn note(&self, _id: &str) -> Result<Note> { todo!() }
-    pub fn create_note(&self, _title: &str, _doc: &str, _markdown: &str) -> Result<Note> { todo!() }
-    pub fn save_note(&self, _n: &NoteSave) -> Result<Note> { todo!() }
-    pub fn pin_note(&self, _id: &str, _pinned: bool) -> Result<()> { todo!() }
-    pub fn delete_note(&self, _id: &str) -> Result<()> { todo!() }
-    pub fn restore_note(&self, _id: &str) -> Result<()> { todo!() }
-    pub fn add_note_recording(&self, _note_id: &str, _r: &NoteRecording) -> Result<()> { todo!() }
+fn prepare(conn: &Connection) -> Result<()> {
+    conn.busy_timeout(std::time::Duration::from_secs(5))?;
+    // Answers with the mode in use, and memory databases stay as they are.
+    conn.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(()))?;
+    // FULL: a dictation that was reported as saved survives a power cut.
+    // secure_delete: deleted words are overwritten, not just unlinked.
+    conn.execute_batch(
+        "PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON; PRAGMA temp_store = MEMORY;",
+    )?;
+    conn.query_row("PRAGMA secure_delete = ON", [], |_| Ok(()))?;
+    conn.set_prepared_statement_cache_capacity(64);
+    Ok(())
+}
 
-    // Dictionary.
-    pub fn words(&self) -> Result<Vec<Word>> { todo!() }
-    /// Empty id creates. The same word twice is merged, not duplicated.
-    pub fn save_word(&self, _w: &Word) -> Result<Word> { todo!() }
-    pub fn delete_word(&self, _id: &str) -> Result<()> { todo!() }
-    pub fn teach_word(&self, _heard: &str, _word: &str) -> Result<Word> { todo!() }
-    pub fn count_word_uses(&self, _ids: &[String]) -> Result<()> { todo!() }
-    /// CSV: `word,heard,heard,…`. Accepts Wispr Flow and plain one-word-per-line files.
-    pub fn import_words(&self, _csv: &str) -> Result<ImportReport> { todo!() }
-    pub fn export_words(&self) -> Result<String> { todo!() }
+fn read_kv(conn: &Connection, key: &str) -> Result<Option<String>> {
+    Ok(conn.prepare_cached("SELECT value FROM kv WHERE key = ?1")?.query_row([key], |r| r.get(0)).optional()?)
+}
 
-    // Snippets.
-    pub fn snippets(&self) -> Result<Vec<Snippet>> { todo!() }
-    pub fn save_snippet(&self, _s: &Snippet) -> Result<Snippet> { todo!() }
-    pub fn delete_snippet(&self, _id: &str) -> Result<()> { todo!() }
-    pub fn count_snippet_uses(&self, _ids: &[String]) -> Result<()> { todo!() }
+fn write_kv(conn: &Connection, key: &str, value: &str) -> Result<()> {
+    conn.prepare_cached("INSERT INTO kv (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = excluded.value")?
+        .execute([key, value])?;
+    Ok(())
+}
 
-    // Styles.
-    pub fn styles(&self) -> Result<Vec<Style>> { todo!() }
-    pub fn save_style(&self, _s: &Style) -> Result<Style> { todo!() }
-    pub fn delete_style(&self, _id: &str) -> Result<()> { todo!() }
-    /// The style for an app: an exact app match, then the built-in guess (mail, chat, code), then
-    /// "Everything else".
-    pub fn style_for(&self, _app: Option<&AppRef>) -> Result<Style> { todo!() }
+/// The wire name of an enum value ("untilWritten"), which is also how it is stored.
+fn name_of<T: Serialize>(value: &T) -> Result<String> {
+    match serde_json::to_value(value)? {
+        serde_json::Value::String(name) => Ok(name),
+        other => Ok(other.to_string()),
+    }
+}
 
-    // Everything at once.
-    /// One readable JSON file. Never contains API keys.
-    pub fn export_all(&self) -> Result<String> { todo!() }
-    /// Merges; existing entries win.
-    pub fn import_all(&self, _json: &str) -> Result<ImportReport> { todo!() }
-    pub fn erase_everything(&self) -> Result<()> { todo!() }
+/// Reads a stored name back; an unknown one, from a newer version say, becomes `otherwise`.
+fn named<T: DeserializeOwned>(name: &str, otherwise: T) -> T {
+    serde_json::from_value(serde_json::Value::String(name.to_string())).unwrap_or(otherwise)
+}
+
+/// "?1, ?2, …" for `IN (…)`.
+fn placeholders(count: usize) -> String {
+    (1..=count).map(|n| format!("?{n}")).collect::<Vec<_>>().join(", ")
+}
+
+fn changed_one(rows: usize) -> Result<()> {
+    if rows == 0 {
+        Err(StoreError::NotFound)
+    } else {
+        Ok(())
+    }
 }

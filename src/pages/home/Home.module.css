@@ -1,0 +1,115 @@
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 5.25rem minmax(0, 1fr) 5.75rem;
+  gap: var(--s4);
+  align-items: start;
+  margin-inline: -12px;
+  padding: 12px;
+  border-radius: var(--r-row);
+  transition: background var(--fast);
+}
+.row:hover,
+.row:focus-within {
+  background: var(--sheet2);
+}
+.meta small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--t-small);
+  color: var(--ink2);
+}
+.text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+/* The whole line opens it. */
+.text::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-row);
+}
+.text:focus-visible {
+  outline: none;
+}
+.text:focus-visible::after {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.act {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  margin-block: -4px;
+  opacity: 0;
+  transition: opacity var(--fast);
+}
+.open .act,
+.row:hover .act,
+.row:focus-within .act {
+  opacity: 1;
+}
+.act button {
+  --quiet-hover: var(--lift);
+}
+.fresh {
+  animation: arrive 900ms var(--ease);
+}
+@keyframes arrive {
+  from {
+    color: var(--dye);
+  }
+}
+.day {
+  padding: var(--s6) 0 var(--s1);
+  font-size: var(--t-lead);
+  font-weight: 600;
+}
+.more {
+  padding: var(--s5) 0;
+}
+.setup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  margin-bottom: var(--s4);
+  padding: 12px 14px;
+  border-radius: var(--r-row);
+  background: var(--sheet2);
+}
+.setup p {
+  flex: 1 1 14rem;
+}
+.setup button {
+  background: var(--lift);
+}
+
+@media (hover: none) {
+  .act {
+    opacity: 1;
+  }
+}
+@media (max-width: 640px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px var(--s3);
+  }
+  .meta {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: var(--s2);
+    font-size: var(--t-small);
+    color: var(--ink2);
+  }
+  .act {
+    opacity: 1;
+  }
+}

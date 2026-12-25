@@ -1,0 +1,98 @@
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  padding: 46px 12px 16px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+/* Room for the three window buttons. */
+.mac {
+  padding-top: 56px;
+}
+.item {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0 10px;
+  border-radius: var(--r-ctl);
+  color: var(--ink2);
+  white-space: nowrap;
+  transition:
+    background var(--fast),
+    color var(--fast);
+}
+.item:hover {
+  background: var(--well);
+  color: var(--ink);
+}
+.item:active {
+  background: var(--well);
+  transform: scale(0.985);
+}
+.item[aria-current] {
+  background: var(--sheet);
+  color: var(--ink);
+  font-weight: 600;
+}
+.item kbd {
+  margin-left: auto;
+  font: inherit;
+}
+.search {
+  margin-bottom: var(--s4);
+}
+.foot {
+  margin-top: auto;
+  padding-top: var(--s2);
+}
+
+@media (max-width: 900px) {
+  .side {
+    padding-inline: 8px;
+  }
+}
+/* A narrow window: one row of icons, the current one says its name. */
+@media (max-width: 640px) {
+  .side {
+    flex-flow: row wrap;
+    padding: 8px;
+    overflow: visible;
+  }
+  .mac {
+    padding-top: 40px;
+  }
+  .item {
+    justify-content: center;
+    width: auto;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+  }
+  .search {
+    margin: 0;
+  }
+  .item kbd {
+    display: none;
+  }
+  .foot {
+    margin: 0 0 0 auto;
+    padding: 0;
+  }
+  .item:not([aria-current]) .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (forced-colors: active) {
+  .item[aria-current] {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+}

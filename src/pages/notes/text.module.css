@@ -1,0 +1,150 @@
+/* How written text looks, in the note and in what Talx proposes for it. */
+.text :global(.ProseMirror) {
+  font-size: var(--t-lead);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.text :global(.ProseMirror):focus-visible {
+  outline: none;
+}
+.text blockquote > * + * {
+  margin-top: 8px;
+}
+.text :global(.ProseMirror) > * + * {
+  margin-top: 14px;
+}
+.text :is(h1, h2, h3) {
+  font-weight: 600;
+  line-height: 1.35;
+}
+.text h1 {
+  font-size: 1.25rem;
+}
+.text h2 {
+  font-size: 1.125rem;
+}
+.text :global(.ProseMirror) > * + :is(h1, h2, h3) {
+  margin-top: 24px;
+}
+.text :global(.ProseMirror) > :is(h1, h2, h3) + * {
+  margin-top: 6px;
+}
+.text ul,
+.text ol {
+  padding-inline-start: 1.375rem;
+}
+.text ul {
+  list-style: disc;
+}
+.text ol {
+  list-style: decimal;
+}
+.text li::marker {
+  color: var(--ink2);
+}
+.text li + li,
+.text li > :is(ul, ol),
+.text li > div > :is(ul, ol) {
+  margin-top: 4px;
+}
+.text strong {
+  font-weight: 600;
+}
+.text a {
+  text-decoration: underline;
+  text-decoration-color: var(--edge);
+  text-underline-offset: 3px;
+}
+.text blockquote {
+  margin-inline: 0;
+  padding-inline-start: var(--s4);
+  border-inline-start: 2px solid var(--edge);
+  color: var(--ink2);
+}
+.text code,
+.text pre {
+  font-family: ui-monospace, "SF Mono", "Cascadia Mono", "DejaVu Sans Mono", monospace;
+  font-size: 0.875em;
+}
+.text code {
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: var(--soft);
+}
+.text pre {
+  margin-bottom: 0;
+  padding: 12px 14px;
+  border-radius: var(--r-ctl);
+  background: var(--sheet2);
+  white-space: pre-wrap;
+}
+.text pre code {
+  padding: 0;
+  background: none;
+}
+.text hr {
+  height: 1px;
+  border: 0;
+  background: var(--edge);
+}
+
+/* To-dos */
+.text ul[data-type="taskList"] {
+  padding: 0;
+  list-style: none;
+}
+.text li[data-checked] {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  gap: 10px;
+}
+.text li[data-checked] > label {
+  position: relative;
+  display: grid;
+  height: 1.65em;
+  align-items: center;
+}
+.text input[type="checkbox"] {
+  appearance: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  cursor: pointer;
+}
+/* A target of 24 px around a box of 20. */
+.text input[type="checkbox"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 -4px;
+}
+.text input[type="checkbox"]:checked {
+  background: var(--ink);
+  box-shadow: none;
+}
+.text input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 0.375rem);
+  left: 0.4375rem;
+  width: 0.375rem;
+  height: 0.625rem;
+  border: solid var(--sheet);
+  border-width: 0 2px 2px 0;
+  rotate: 42deg;
+}
+.text li[data-checked="true"] > div > p {
+  color: var(--ink2);
+  text-decoration: line-through;
+  text-decoration-color: var(--edge);
+}
+@media (forced-colors: active) {
+  .text input[type="checkbox"] {
+    appearance: auto;
+  }
+  .text input[type="checkbox"]::after {
+    display: none;
+  }
+}

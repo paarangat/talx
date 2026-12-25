@@ -1,0 +1,101 @@
+.note {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  height: 100%;
+}
+.note:focus-visible {
+  outline: none;
+}
+.page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  /* Room for the focus rings at the edges. */
+  margin-inline: -4px;
+  padding: 0 4px var(--s5);
+  overflow: auto;
+  scrollbar-width: none;
+}
+.title {
+  display: block;
+  flex: none;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--t-read);
+  font-weight: 500;
+  line-height: 1.35;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  resize: none;
+}
+/* The cursor shows where you are; a ring around a whole page of text would only be noise. */
+.title:focus-visible {
+  outline: none;
+}
+.when {
+  margin: 2px 0 16px;
+  font-size: var(--t-small);
+  color: var(--ink2);
+}
+.saved::before {
+  content: "·";
+  margin-inline: 6px;
+}
+.unsaved {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  margin-bottom: var(--s4);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-pop);
+  background: var(--sheet2);
+  font-weight: 500;
+  --soft: var(--sheet);
+}
+.unsaved p {
+  flex: 1;
+}
+
+/* A click anywhere below the last line puts the cursor there. */
+.text {
+  display: grid;
+  flex: 1 0 auto;
+}
+.text :global(p.is-editor-empty:first-child)::before {
+  content: attr(data-placeholder);
+  float: inline-start;
+  height: 0;
+  color: var(--ink2);
+  pointer-events: none;
+}
+.text:has(.live) :global(p.is-editor-empty:first-child)::before {
+  content: none;
+}
+.text p.live {
+  margin-top: 14px;
+}
+.moving {
+  color: var(--ink2);
+}
+
+@media (max-width: 640px), (max-height: 420px) {
+  .note {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: calc(100dvh - 10.5rem);
+  }
+  .page {
+    flex: 1;
+    overflow: visible;
+  }
+}
+@media (max-width: 640px) {
+  .unsaved {
+    flex-wrap: wrap;
+  }
+}

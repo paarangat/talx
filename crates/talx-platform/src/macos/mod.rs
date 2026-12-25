@@ -1,20 +1,35 @@
-use crate::{Insert, Inserted};
-use std::path::Path;
-use talx_core::{AppRef, Permissions, SystemPane};
+//! macOS, from version 13 on.
+//!
+//! The rules that make a difference: everything about the clipboard happens on the main thread
+//! and every wait happens off it, because apps collect pasted text through the main thread.
+//! Every question to another app has a time limit.
 
-pub fn frontmost_app() -> Option<AppRef> { todo!() }
-pub fn running_apps() -> Vec<AppRef> { todo!() }
-pub fn selected_text() -> Option<String> { todo!() }
-pub fn insert(_request: &Insert) -> Inserted { todo!() }
-pub fn undo_insert() -> bool { todo!() }
-pub fn copy(_text: &str) -> bool { todo!() }
-pub fn clipboard_text() -> Option<String> { todo!() }
-pub fn permissions() -> Permissions { todo!() }
-pub fn request_permission(_pane: SystemPane) { todo!() }
-pub fn open_pane(_pane: SystemPane) { todo!() }
-pub fn mute_others(_mute: bool, _data_dir: &Path) { todo!() }
-pub fn system_name() -> String { todo!() }
-pub fn computer_name() -> String { todo!() }
-pub fn new_paste_permission() -> bool { todo!() }
-pub fn has_global_shortcuts() -> bool { todo!() }
-pub fn set_launch_at_login(_on: bool, _exe: &Path) -> bool { todo!() }
+mod access;
+mod apps;
+mod ax;
+mod insert;
+mod keys;
+mod login;
+mod machine;
+mod main_thread;
+mod mute;
+mod pasteboard;
+mod permissions;
+mod rules;
+mod selection;
+
+mod trigger;
+
+pub use apps::{frontmost_app, running_apps};
+pub use insert::{insert, undo_insert};
+pub use login::set_launch_at_login;
+pub use machine::{computer_name, new_paste_permission, system_name};
+pub use mute::mute_others;
+pub use pasteboard::{copy, text as clipboard_text};
+pub use permissions::{open_pane, permissions, request_permission};
+pub use selection::selected_text;
+pub(crate) use trigger::trigger_source;
+
+pub fn has_global_shortcuts() -> bool {
+    true
+}

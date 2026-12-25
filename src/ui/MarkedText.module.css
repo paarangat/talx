@@ -1,0 +1,14 @@
+.removed {
+  color: var(--ink2);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  animation: fade var(--mid);
+}
+.added {
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--print);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.22em;
+  text-decoration-skip-ink: none;
+}

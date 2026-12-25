@@ -1,0 +1,105 @@
+.pairs {
+  container-type: inline-size;
+}
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 2.5rem 4.25rem;
+  gap: var(--s1) var(--s4);
+  align-items: center;
+}
+.head {
+  margin-top: var(--s4);
+  padding-bottom: 6px;
+  font-size: var(--t-small);
+  color: var(--ink2);
+}
+.row {
+  margin-inline: -12px;
+  padding: 4px 12px;
+  min-height: 48px;
+  border-radius: var(--r-row);
+  transition: background var(--fast);
+}
+.row:hover,
+.row:focus-within {
+  background: var(--sheet2);
+}
+.row[data-fresh] {
+  animation: fresh 2.4s var(--ease);
+}
+@keyframes fresh {
+  from,
+  40% {
+    background: var(--soft);
+  }
+}
+.first,
+.second {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.first {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s2);
+  font-weight: 500;
+}
+.second {
+  color: var(--ink2);
+}
+.uses,
+.head > :nth-child(3) {
+  text-align: right;
+}
+.uses {
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  /* The signs in the buttons, not the buttons, end where the page ends. */
+  margin-right: -8px;
+}
+.row:not(:hover) .actions button:not(:focus-visible) {
+  color: var(--ink2);
+}
+.tall {
+  align-items: start;
+  padding-block: 8px;
+}
+.tall > :not(.actions) {
+  padding-block: 4px;
+}
+.tall .second {
+  color: var(--ink);
+  white-space: pre-line;
+}
+.unreadable {
+  display: grid;
+  justify-items: start;
+  gap: var(--s3);
+}
+
+@container (max-width: 30rem) {
+  .head {
+    display: none;
+  }
+  .pairs .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 8px;
+  }
+  .pairs .row > * {
+    padding-block: 0;
+  }
+  .second {
+    grid-row: 2;
+  }
+  .uses {
+    display: none;
+  }
+  .actions {
+    grid-area: 1 / 2 / span 2;
+  }
+}
