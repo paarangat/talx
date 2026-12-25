@@ -395,8 +395,11 @@ mod tests {
         let recording = fixture.start(None);
         fixture.play(0.5, 0.3);
         std::thread::sleep(Duration::from_millis(50));
+        // Held closed, or the gap would be too short to be seen.
+        let closed = fixture.mic.hang_next_start();
         fixture.mic.report_error(FakeError::Other);
         fixture.wait(|| !fixture.mic.is_streaming());
+        closed.release();
         fixture.wait(|| fixture.mic.is_streaming());
         std::thread::sleep(Duration::from_millis(100));
         fixture.play(0.5, 0.3);
