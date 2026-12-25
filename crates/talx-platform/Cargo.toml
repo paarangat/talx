@@ -16,7 +16,7 @@ parking_lot.workspace = true
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6.5"
 block2 = "0.6.2"
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSError", "NSObject", "NSString"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSEnumerator", "NSError", "NSObject", "NSString"] }
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "libc", "NSPasteboard", "NSPasteboardItem", "NSRunningApplication", "NSWorkspace"] }
 objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFData", "CFDictionary", "CFMachPort", "CFNumber", "CFRunLoop", "CFString"] }
 objc2-core-graphics = { version = "0.3.2", default-features = false, features = ["std", "CGEvent", "CGEventSource", "CGEventTypes", "CGRemoteOperation"] }
@@ -43,3 +43,7 @@ x11rb = { version = "0.14", features = ["xtest", "xinput", "xkb"] }
 serde_json.workspace = true
 # Copying on Wayland desktops where `wl-copy` is not installed.
 arboard = { version = "3.7", default-features = false, features = ["image-data", "wayland-data-control"] }
+
+# For examples/real_app.rs, whose main thread has to give macOS a turn.
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFDate"] }

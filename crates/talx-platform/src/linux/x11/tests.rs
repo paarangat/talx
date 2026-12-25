@@ -14,10 +14,13 @@ use x11rb::protocol::xtest::ConnectionExt as _;
 
 const LONG: Duration = Duration::from_secs(10);
 
-/// There is one screen, one keyboard and one clipboard, so the tests take turns.
-fn alone() -> MutexGuard<'static, ()> {
-    static SCREEN: Mutex<()> = Mutex::new(());
-    SCREEN.lock()
+/// There is one screen, one keyboard and one clipboard, so the tests take turns. A connection
+/// stays open between them, because an X server starts again when the last app is gone.
+fn alone() -> MutexGuard<'static, Option<X>> {
+    static SCREEN: Mutex<Option<X>> = Mutex::new(None);
+    let mut screen = SCREEN.lock();
+    screen.get_or_insert_with(|| X::connect().expect("an X server"));
+    screen
 }
 
 /// What reached the app.
