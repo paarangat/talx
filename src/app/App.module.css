@@ -1,0 +1,31 @@
+.app {
+  display: grid;
+  grid-template-columns: var(--side) minmax(0, 1fr);
+  height: 100%;
+}
+.main {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  background: var(--sheet);
+}
+.mishap {
+  max-width: 34rem;
+  padding: var(--s7) var(--gutter);
+}
+.mishap h1 {
+  font-size: var(--t-title);
+  font-weight: 500;
+  line-height: 1.2;
+}
+.mishap p {
+  margin: 8px 0 20px;
+  color: var(--ink2);
+}
+
+@media (max-width: 640px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+}

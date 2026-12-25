@@ -1,0 +1,101 @@
+.player {
+  margin-bottom: var(--s5);
+}
+
+.text,
+.edit {
+  font-size: var(--t-read);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+/* The invisible copy gives the field the height of its text. */
+.edit {
+  display: grid;
+  margin: -4px -8px;
+  border-radius: var(--r-ctl);
+  transition: background var(--fast);
+}
+.edit::after {
+  content: attr(data-text) " ";
+  visibility: hidden;
+}
+.edit::after,
+.edit > textarea {
+  grid-area: 1 / 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  word-spacing: inherit;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.edit > textarea {
+  resize: none;
+  overflow: hidden;
+  background: none;
+  outline: none;
+}
+.edit:hover {
+  background: var(--sheet2);
+}
+.edit:focus-within {
+  background: var(--lift);
+  outline: 2px solid var(--ink);
+}
+
+.guard,
+.none {
+  margin-top: var(--s4);
+  color: var(--ink2);
+}
+
+/* Right under the text it acts on. */
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s4);
+  margin-top: var(--s5);
+}
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.changes {
+  margin-top: var(--s4);
+  animation: fade var(--mid);
+}
+.changes li {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  min-height: 44px;
+}
+.changes li > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.changes b {
+  font-weight: 500;
+}
+.changes button {
+  min-width: 5.75rem;
+}
+
+.teach {
+  display: grid;
+  gap: var(--s4);
+}

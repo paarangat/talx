@@ -1,0 +1,116 @@
+.rail {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  height: 100%;
+  margin-left: -14px;
+}
+.top {
+  display: grid;
+  gap: var(--s2);
+  padding: 2px 2px var(--s2);
+}
+.none {
+  padding: var(--s2) 14px;
+  color: var(--ink2);
+}
+.scroll {
+  grid-row: 3;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: none;
+}
+/* Every row knows its place, see `lines.ts`: a day is 2.375rem high, a note 3.625rem. */
+.list {
+  position: relative;
+}
+.list > li {
+  position: absolute;
+  inset-inline: 2px;
+}
+.day {
+  display: flex;
+  align-items: flex-end;
+  height: 2.375rem;
+  padding: 0 12px 4px;
+  font-size: var(--t-small);
+  color: var(--ink2);
+}
+.item {
+  display: grid;
+  align-content: center;
+  height: 3.5rem;
+  padding: 0 12px;
+  border-radius: var(--r-ctl);
+  transition: background var(--fast);
+}
+.item:hover,
+.item[aria-current] {
+  background: var(--sheet2);
+}
+.item:focus-visible {
+  outline-offset: -2px;
+}
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.item[aria-current] .name {
+  font-weight: 600;
+}
+.hint {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: var(--t-small);
+  color: var(--ink2);
+}
+.print {
+  width: 3.5rem;
+}
+.live {
+  color: var(--dye);
+  font-weight: 600;
+}
+.foot {
+  grid-row: 4;
+  padding: var(--s2) 2px var(--s5);
+}
+.reading {
+  overflow: hidden;
+  padding-inline: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--t-small);
+  color: var(--ink2);
+}
+
+@media (max-width: 640px) {
+  .rail {
+    display: block;
+    height: auto;
+  }
+  .foot {
+    position: sticky;
+    bottom: 0;
+    padding-bottom: var(--s4);
+    background: var(--sheet);
+  }
+}
+@media (min-width: 641px) and (max-height: 420px) {
+  .rail {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+  }
+}
+@media (forced-colors: active) {
+  .item[aria-current] {
+    outline: 1px solid Highlight;
+  }
+}

@@ -1,0 +1,58 @@
+.band {
+  position: relative;
+  margin-bottom: var(--s5);
+}
+.canvas {
+  pointer-events: none;
+}
+.band a {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: var(--r-ctl);
+}
+.band a:focus-visible {
+  outline-offset: -2px;
+}
+.band time {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+  font-size: var(--t-small);
+  line-height: 20px;
+  color: var(--ink2);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.band .hot {
+  color: var(--ink);
+  font-weight: 600;
+}
+.band .live {
+  color: var(--dye);
+  font-weight: 600;
+}
+.tip {
+  position: absolute;
+  top: calc(100% + 6px);
+  z-index: 4;
+  width: max-content;
+  max-width: min(300px, 100%);
+  padding: 9px 13px 10px;
+  border-radius: 10px;
+  background: var(--lift);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--float);
+  font-size: var(--t-small);
+  line-height: 1.45;
+  pointer-events: none;
+  animation: fade var(--fast);
+}
+.tip b {
+  display: block;
+  font-weight: 600;
+}
+.tip span {
+  display: block;
+}

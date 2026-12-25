@@ -12,7 +12,8 @@ const count = new Intl.NumberFormat(locale);
 export const number = (n: number) => count.format(n);
 
 /** "3:46 pm" or "15:46" */
-export const time = (ms: number) => timeOf.format(ms).replace(/\s?([AP])M$/, (_, half) => ` ${half.toLowerCase()}m`);
+export const time = (ms: number) =>
+  timeOf.format(ms).replace(/\s?([AP])M$/, (_, half) => ` ${half.toLowerCase()}m`);
 
 /** The time without am or pm, for places where the order already says it. */
 export const shortTime = (ms: number) => time(ms).replace(/\s?[ap]m$/i, "");
@@ -48,7 +49,8 @@ export function fromIsoDate(date: string): number {
 /** "0:09", "12:40", "1:02:07" */
 export function clock(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
-  const parts = s >= 3600 ? [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60] : [Math.floor(s / 60), s % 60];
+  const parts =
+    s >= 3600 ? [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60] : [Math.floor(s / 60), s % 60];
   return parts.map((part, i) => (i ? String(part).padStart(2, "0") : part)).join(":");
 }
 
@@ -64,6 +66,7 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${number(n)
 
 /** "485 MB", "1.6 GB". Decimal units, like the system's own file sizes. */
 export function size(bytes: number): string {
-  if (bytes >= 1e9) return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(bytes / 1e9)} GB`;
+  if (bytes >= 1e9)
+    return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(bytes / 1e9)} GB`;
   return `${number(Math.round(bytes / 1e6))} MB`;
 }

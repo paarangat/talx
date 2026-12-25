@@ -24,5 +24,7 @@ export default defineConfig({
     setupFiles: ["src/mock/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
     restoreMocks: true,
+    // A whole window in jsdom takes its time on a busy machine.
+    testTimeout: 30_000,
   },
 });

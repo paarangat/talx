@@ -1,0 +1,66 @@
+.notes {
+  position: relative;
+  height: 100%;
+}
+.split {
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  gap: 40px;
+  height: 100%;
+}
+.problem {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--s4);
+}
+.begin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+}
+/* While a file is held over the page. */
+.over {
+  position: absolute;
+  inset: 12px;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--edge);
+  border-radius: var(--r-pop);
+  background: color-mix(in srgb, var(--sheet) 92%, transparent);
+  font-size: var(--t-read);
+  pointer-events: none;
+}
+
+@media (max-width: 900px) {
+  .split {
+    gap: 24px;
+  }
+}
+@media (max-width: 640px), (max-height: 420px) {
+  .split {
+    height: auto;
+  }
+}
+@media (max-width: 640px) {
+  .split {
+    display: block;
+  }
+  /* One note alone is its own title; the page keeps its name for screen readers. */
+  .single header h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .single header {
+    padding-bottom: 0;
+  }
+  .single header > div {
+    min-height: 0;
+  }
+}

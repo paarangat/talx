@@ -16,3 +16,43 @@ log.workspace = true
 parking_lot.workspace = true
 tokio.workspace = true
 async-trait = "0.1"
+
+# Sound in and out.
+handy-recorder = "0.1.2"
+rubato = "5"
+symphonia = { version = "0.5", default-features = false, features = ["aac", "alac", "adpcm", "flac", "isomp4", "mkv", "mp3", "ogg", "pcm", "vorbis", "wav", "aiff"] }
+opus-decoder = "0.1"
+rodio = { version = "0.23", default-features = false, features = ["playback"] }
+
+# Speech on this computer. Pinned: the model files are made for this version.
+transcribe-cpp = { version = "=0.6.0", default-features = false }
+num_cpus = "1"
+libc = "0.2"
+sha2 = "0.11"
+fs4 = "1"
+
+# Shared by the model downloads and the cloud providers.
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "http2", "json", "stream", "multipart", "system-proxy"] }
+
+# Cloud providers and their keys.
+base64 = "0.23"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+keyring = "=4.2.0"
+tokio-tungstenite = { version = "0.26", default-features = false, features = ["handshake"] }
+
+[target.'cfg(all(target_os = "macos", target_arch = "aarch64"))'.dependencies]
+transcribe-cpp = { version = "=0.6.0", default-features = false, features = ["metal"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-core-audio = "0.3.2"
+objc2-core-foundation = "0.3.2"
+
+# The same cpal handy-recorder uses, to ask Windows how a microphone is connected.
+[target.'cfg(windows)'.dependencies]
+cpal = { package = "handy-cpal", version = "=0.18.2" }
+
+[dev-dependencies]
+claxon = "0.4"
+tokio = { workspace = true, features = ["net"] }
+handy-recorder = { version = "0.1.2", features = ["test-backend"] }
+tempfile = "3"

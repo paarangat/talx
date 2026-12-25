@@ -76,6 +76,11 @@ export function shortcutFromEvent(event: KeyboardEvent): string | null {
 
 /** A lone modifier that was pressed and let go, for "Right Option" and friends. */
 export function singleKeyFromEvent(event: KeyboardEvent): string | null {
-  const name = { AltRight: "RightAlt", MetaRight: "RightCmd", ControlRight: "RightCtrl", ShiftRight: "RightShift" };
+  const name = {
+    AltRight: "RightAlt",
+    MetaRight: "RightCmd",
+    ControlRight: "RightCtrl",
+    ShiftRight: "RightShift",
+  };
   return name[event.code as keyof typeof name] ?? null;
 }

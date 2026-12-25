@@ -4,7 +4,8 @@
 // Input is the recorded loudness, 20 values a second, 0 to 255. Every function takes a
 // <canvas> that already has a CSS size.
 
-const STEP = 0.5; // px between drawn points
+/** Px between drawn points. */
+export const STEP = 0.5;
 
 export type Ink = "print" | "dye";
 type Layer = Float32Array;
@@ -196,7 +197,13 @@ export function line(
   g.globalAlpha = 1;
 }
 
-export function clip(g: CanvasRenderingContext2D, x: number, width: number, height: number, draw: () => void) {
+export function clip(
+  g: CanvasRenderingContext2D,
+  x: number,
+  width: number,
+  height: number,
+  draw: () => void,
+) {
   g.save();
   g.beginPath();
   g.rect(x, 0, Math.max(0, width), height);

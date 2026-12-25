@@ -3,6 +3,9 @@
 <plist version="1.0">
 <dict>
   <key>NSMicrophoneUsageDescription</key>
-  <string>Talx needs microphone access for voice-to-text dictation.</string>
+  <string>Talx listens while you talk, so it can write down what you say. It does not listen at any other time.</string>
+  <!-- No Dock icon at start. Talx shows one while its window is open. -->
+  <key>LSUIElement</key>
+  <true/>
 </dict>
 </plist>

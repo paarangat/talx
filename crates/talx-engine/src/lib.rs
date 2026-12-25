@@ -2,6 +2,7 @@
 
 pub mod audio;
 pub mod cloud;
+mod http;
 pub mod keys;
 pub mod listen;
 pub mod local;
@@ -64,6 +65,7 @@ pub(crate) struct Inner {
     pub config: EngineConfig,
     pub keys: keys::Keys,
     pub local: local::Local,
+    pub vad: vad::Vad,
 }
 
 impl Engine {
@@ -72,7 +74,8 @@ impl Engine {
     pub fn new(config: EngineConfig, on_model: impl Fn(LocalModel) + Send + Sync + 'static) -> Self {
         let local = local::Local::new(&config, Arc::new(on_model));
         let keys = keys::Keys::new(&config.data_dir);
-        Self { inner: Arc::new(Inner { config, keys, local }) }
+        let vad = vad::Vad::new(&config.resource_dir);
+        Self { inner: Arc::new(Inner { config, keys, local, vad }) }
     }
 
     pub fn keys(&self) -> &keys::Keys {

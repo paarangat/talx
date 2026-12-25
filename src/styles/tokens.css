@@ -127,3 +127,17 @@
     --head-top: 16px;
   }
 }
+
+/* The system picks the colours (Windows contrast themes). Canvases cannot follow by themselves. */
+@media (forced-colors: active) {
+  :root,
+  :root[data-theme="dark"] {
+    --ink: CanvasText;
+    --ink2: CanvasText;
+    --print: CanvasText;
+    --edge: GrayText;
+    --line: GrayText;
+    --key: GrayText;
+    --dye: Highlight;
+  }
+}

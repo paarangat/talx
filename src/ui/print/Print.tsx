@@ -20,7 +20,8 @@ interface PrintProps {
 /** The picture of one recording. */
 export function Print({ levels, tone = "ink", height, label, playhead = null, className }: PrintProps) {
   const draw = useCallback(
-    (canvas: HTMLCanvasElement) => drawPrint(canvas, levels, { ink: tone === "dye" ? "dye" : "print", playhead }),
+    (canvas: HTMLCanvasElement) =>
+      drawPrint(canvas, levels, { ink: tone === "dye" ? "dye" : "print", playhead }),
     [levels, tone, playhead],
   );
   return <Canvas draw={draw} height={height} label={label} className={className} />;
