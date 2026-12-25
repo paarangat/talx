@@ -170,7 +170,8 @@ impl Take {
     pub async fn selection(&self) -> Option<String> {
         let mut selection = self.selection.subscribe();
         let wait = tokio::time::timeout(Duration::from_secs(5), selection.wait_for(Option::is_some));
-        wait.await.ok()?.ok()?.clone().flatten()
+        let text = wait.await.ok()?.ok()?.clone();
+        text.flatten()
     }
 }
 

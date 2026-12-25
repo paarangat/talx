@@ -21,7 +21,7 @@ const TAIL: Duration = Duration::from_millis(200);
 const SILENT_AFTER: usize = 2 * RATE as usize;
 
 pub(super) enum Event {
-    Opened(std::result::Result<Mic, Error>),
+    Opened(Box<Mic>),
     Chunk(Vec<f32>),
     Failed(Error),
     Pause(bool),
@@ -140,8 +140,8 @@ impl Session {
         // The channel cannot close: `self` holds a sender.
         while let Ok(event) = incoming.recv() {
             match event {
-                Event::Opened(Ok(mic)) => self.attach(mic),
-                Event::Opened(Err(error)) | Event::Failed(error) => self.failed(&error),
+                Event::Opened(mic) => self.attach(*mic),
+                Event::Failed(error) => self.failed(&error),
                 Event::Chunk(chunk) => self.hear(chunk),
                 Event::Pause(paused) => self.paused = paused,
                 Event::Stop => {
@@ -161,9 +161,10 @@ impl Session {
         in_background(move || {
             // Some drivers only open a microphone again after it was closed.
             drop(replaced);
-            if let Err(unwanted) = events.send(Event::Opened(source.open())) {
-                if let Event::Opened(Ok(mic)) = unwanted.0 {
-                    source.keep_warm(mic);
+            let opened = source.open().map_or_else(Event::Failed, |mic| Event::Opened(Box::new(mic)));
+            if let Err(unwanted) = events.send(opened) {
+                if let Event::Opened(mic) = unwanted.0 {
+                    source.keep_warm(*mic);
                 }
             }
         });
@@ -262,7 +263,7 @@ impl Session {
         while let Ok(event) = incoming.try_recv() {
             match event {
                 Event::Chunk(chunk) => self.hear(chunk),
-                Event::Opened(Ok(mic)) => self.source.keep_warm(mic),
+                Event::Opened(mic) => self.source.keep_warm(*mic),
                 _ => {}
             }
         }

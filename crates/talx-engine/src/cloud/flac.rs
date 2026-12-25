@@ -39,7 +39,8 @@ fn frame(number: u32, block: &[i32]) -> Vec<u8> {
     out.put(0xFFF8, 16);
     out.put(if whole { 0b1100 } else { 0b0111 }, 4);
     out.put(0b0101, 4); // 16 kHz
-    out.put(0b0000_100_0, 8); // mono, 16 bits
+    out.put(0b0000, 4); // mono
+    out.put(0b1000, 4); // 16 bits
     number_like_utf8(&mut out, number);
     if !whole {
         out.put(block.len() as u64 - 1, 16);

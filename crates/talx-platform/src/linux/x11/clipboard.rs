@@ -240,7 +240,7 @@ impl Owner {
         let list = x.conn.get_property(false, window, property, x.atoms.ATOM_PAIR, 0, 1024)?.reply()?;
         let Some(atoms) = list.value32() else { return Ok(false) };
         let mut atoms: Vec<Atom> = atoms.collect();
-        for pair in atoms.chunks_exact_mut(2) {
+        for pair in atoms.as_chunks_mut::<2>().0 {
             if !self.put(offer, window, pair[1], pair[0], deliveries)? {
                 pair[1] = NONE;
             }
@@ -399,14 +399,14 @@ fn worth_keeping(offered: &[(Atom, String)]) -> Vec<Atom> {
     const PICTURES: &[&str] =
         &["image/png", "image/tiff", "image/bmp", "image/jpeg", "image/webp", "image/gif", "image/svg+xml"];
     let find = |name: &&str| offered.iter().find(|(_, offered)| offered == name).map(|(atom, _)| *atom);
-    let mut keep: Vec<Atom> = FORMS.iter().filter_map(|name| find(&name)).collect();
-    keep.extend(PICTURES.iter().find_map(|name| find(&name)));
+    let mut keep: Vec<Atom> = FORMS.iter().filter_map(find).collect();
+    keep.extend(PICTURES.iter().find_map(find));
     keep
 }
 
 fn offered(x: &X, selection: Atom) -> Vec<Atom> {
     let Some(list) = read(x, selection, x.atoms.TARGETS, ANSWER) else { return Vec::new() };
-    list.bytes.chunks_exact(4).map(|b| Atom::from_ne_bytes([b[0], b[1], b[2], b[3]])).collect()
+    list.bytes.as_chunks().0.iter().map(|atom| Atom::from_ne_bytes(*atom)).collect()
 }
 
 /// Asks the owner for one form.
